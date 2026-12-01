@@ -235,7 +235,7 @@ function home() {
   const best = loadBest();
   const tile = (id, badge, title, count, cls = "") =>
     `<button class="topic ${cls}" data-id="${id}" style="${themeVars(colorOf(id))}"><span class="head">${topicIcon(id) || `<span class="num">${badge}</span>`}${esc(title)}</span>
-      <small>${id === "all" ? "" : `${(LESSONS[id] || []).length} Lernkarten · `}${count} Fragen${best[id] != null ? ` · Bestwert ${best[id]} %` : ""}${FS.starsHtml(FS.stars(best[id]))}</small></button>`;
+      <small>${id === "all" ? "" : `${(LESSONS[id] || []).length} Lernkarten · `}${count} Fragen${best[id] != null ? ` · Bestwert ${best[id]} %` : ""}${id === "all" ? "" : FS.starsHtml(FS.stars(best[id]))}</small></button>`;
   app.innerHTML = `
     <a class="back" href="../">← Alle Kapitel</a>
     <h1><span class="hl">1. Gewässer</span></h1>
@@ -243,12 +243,11 @@ function home() {
     <div class="grid">
       ${tile("all", "Mix", "Alle Themen gemischt", QUESTIONS.length, "all")}
       <button class="topic showmode" data-id="show"><span class="head"><span class="num">€</span>Millionenshow (alle Themen)</span>
-        <small>${SHOW_MAX} Fragen · 3 Joker${best.show ? ` · Höchster Gewinn ${euro(best.show)}` : ""}${FS.starsHtml(FS.showStars(best.show))}</small></button>
+        <small>${SHOW_MAX} Fragen · 3 Joker${best.show ? ` · Höchster Gewinn ${euro(best.show)}` : ""}</small></button>
       ${TOPICS.map((t, n) => tile(t.id, n + 1, t.title, QUESTIONS.filter(q => q.topic === t.id).length)).join("")}
     </div>
     <footer>Im Quiz kommen alle Fragen des Themas in zufälliger Reihenfolge.</footer>`;
-  FS.home(app, ["all", ...(app.querySelector(".showmode") ? ["show"] : []), ...TOPICS.map(t => t.id)]
-    .map(id => ({ id, stars: id === "show" ? FS.showStars(best.show) : FS.stars(best[id]) })));
+  FS.home(app, TOPICS.map(t => ({ id: t.id, label: t.title, stars: FS.stars(best[t.id]) }))); // Mix und Millionenshow ohne Sterne
   app.querySelectorAll(".topic").forEach(b => b.onclick = () =>
     b.dataset.id === "all" ? start("all") : b.dataset.id === "show" ? showIntro() : learn(b.dataset.id, 0));
 }
@@ -581,7 +580,7 @@ function result() {
   const n = state.list.length, pct = Math.round(state.score / n * 100);
   const oldStars = FS.stars(loadBest()[state.id]), stars = FS.stars(pct);
   saveBest(state.id, pct);
-  FS.log({ unit: state.id, label: state.id === "all" ? "Alle Themen gemischt" : TOPICS.find(t => t.id === state.id).title, result: `${state.score} von ${n} richtig (${pct} %)`, stars });
+  FS.log({ unit: state.id, label: state.id === "all" ? "Alle Themen gemischt" : TOPICS.find(t => t.id === state.id).title, result: `${state.score} von ${n} richtig (${pct} %)`, stars: state.id === "all" ? null : stars });
   paint(state.id);
   const msg = pct === 100 ? "Perfekt! Du bist ein Gewässer-Profi!" : pct >= 80 ? "Sehr gut gemacht!" : pct >= 50 ? "Gut! Mit etwas Übung schaffst du noch mehr." : "Wiederhole das Thema noch einmal – du schaffst das!";
   app.innerHTML = `
@@ -589,7 +588,7 @@ function result() {
       <h2>Ergebnis</h2>
       <div class="big">${state.score} / ${n}</div>
       <p>${pct} % · ${msg}</p>
-      ${FS.resultHtml(stars, oldStars)}
+      ${state.id === "all" ? "" : FS.resultHtml(stars, oldStars)}
       ${state.wrong.length ? `<div class="review"><b>Das solltest du wiederholen:</b><ul>${state.wrong.map(w =>
         `<li>${esc(w.q.q)}<span>Richtig: ${esc(w.correct)}</span></li>`).join("")}</ul></div>` : ""}
       <div class="actions" style="justify-content:center">
@@ -745,9 +744,8 @@ function showRender() {
 }
 
 function showEnd(how, amount, wrongQ) {
-  const oldStars = FS.showStars(loadBest().show), stars = FS.showStars(amount);
   saveBest("show", amount);
-  FS.log({ unit: "show", label: "Millionenshow", result: `${euro(amount)} gewonnen`, stars });
+  FS.log({ unit: "show", label: "Millionenshow", result: `${euro(amount)} gewonnen`, stars: null });
   paint(null, "showmode");
   const title = how === "win" ? "Gewässer-Millionär!" : how === "stop" ? "Du bist ausgestiegen" : "Spiel vorbei";
   const msg = how === "win" ? "Du hast alle Fragen richtig beantwortet. Großartig!"
@@ -758,7 +756,6 @@ function showEnd(how, amount, wrongQ) {
       <h2>${title}</h2>
       <p style="margin:0">Du gehst nach Hause mit</p>
       <div class="big">${euro(amount)}</div>
-      ${FS.resultHtml(stars, oldStars, ["Ab € 500 bekommst du den ersten Stern.", "Ab € 15.000 gibt es 2 Sterne.", "Mit der Million gibt es 3 Sterne."])}
       <p>${msg}</p>
       ${wrongQ ? `<div class="review"><b>Die richtige Antwort war:</b><ul><li>${esc(wrongQ.q)}<span>Richtig: ${esc(wrongQ.options[wrongQ.answer])}</span></li></ul></div>` : ""}
       <div class="actions" style="justify-content:center">

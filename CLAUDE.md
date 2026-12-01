@@ -36,8 +36,8 @@ Static learning apps for biology classes (Austrian AHS), hosted on GitHub Pages.
 ## Progress and stars
 
 - Shared root `fortschritt.js` (`FS`), loaded after `marke.js` on every game page and every list page with a `.list` (grade index, Deutsch chapter pages). Everything stays in the student's browser under `lernspiele-fortschritt` (`games[path]` = stars per exercise, `log` = last 60 rounds); the old `<chapter>-best` keys stay and are read for the stars.
-- Stars: ★ ab 50 %, ★★ ab 80 %, ★★★ 100 %; Millionenshow ★ ab € 500, ★★ ab € 15.000, ★★★ Million; Fehlertexte by found errors. Rechtschreibung counts each topic × level and each Fehlertext as one exercise.
-- Game pages: stars on every tile, `FS.home(app, units)` adds the star total and „Zuletzt geübt“, `FS.log(...)` + `FS.resultHtml(...)` on every result screen. List pages need only the script tag: each tile gets its stars and „Zuletzt geübt“ lists only games below that page (never across grade folders). A new game must call these the same way.
+- Stars: ★ ab 50 %, ★★ ab 80 %, ★★★ 100 %; Fehlertexte by found errors. Only single topics get stars (at the teacher's request): „Alle Themen gemischt“ and the Millionenshow have none, but are logged (`stars: null`). Rechtschreibung counts each topic × level and each Fehlertext as one exercise.
+- Game pages: stars on every topic tile, `FS.home(app, units)` (units with `label`, optional `group`) adds the star total and „Zuletzt geübt“, `FS.log(...)` + `FS.resultHtml(...)` on every result screen. List pages need only the script tag: each tile gets its stars, and a panel „Mein Fortschritt“ sits right of the tiles (below on phones) with collapsible chapters → games → topics with stars plus „Zuletzt geübt“, only for games below that page (never across grade folders). A new game must call these the same way.
 
 ## Files (per chapter folder)
 
