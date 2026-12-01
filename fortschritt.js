@@ -29,11 +29,91 @@ const FS = (() => {
   const word = n => n === 1 ? "Stern" : "Sterne";
   const count = (g, m) => `<span class="fs-cnt" aria-label="${g} von ${m} Sternen">${star(true)} ${g}/${m}</span>`;
 
-  const sumHtml = (got, max, text) => `<div class="fs-sum">
+  // Ränge: feste Sternzahlen (gleich für alle Fächer), gezählt über alle Lernspiele des Klassen-Ordners.
+  // Neue Lernspiele nehmen nichts weg, sie bringen nur neue Sterne. Nach „Meister/in“ geht es alle 60 Sterne weiter.
+  const RANKS = [[5, "Neugierig"], [15, "Entdecker/in"], [30, "Spurensucher/in"], [50, "Forscher/in"], [80, "Expert/in"], [120, "Profi"], [170, "Meister/in"]];
+  const STEP = 60;
+  const roman = n => [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]].reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, "");
+  const rankOf = lvl => {
+    if (lvl <= 0) return { lvl: 0, at: 0, name: "Noch kein Rang" };
+    if (lvl <= RANKS.length) return { lvl, at: RANKS[lvl - 1][0], name: RANKS[lvl - 1][1], base: RANKS[lvl - 1][1] };
+    const k = lvl - RANKS.length;
+    return { lvl, at: RANKS[RANKS.length - 1][0] + k * STEP, name: `Großmeister/in ${roman(k)}`, base: "Großmeister/in", n: k };
+  };
+  const rankAt = n => { let l = 0; while (rankOf(l + 1).at <= n) l++; return rankOf(l); };
+  // Klassen-Ordner (z. B. …/bio2-ic0yjzio/) und alle Sterne darin
+  const gradeOf = p => (p.match(/^.*?\/[a-z]+\d+-[a-z0-9]+\//) || [null])[0];
+  const gradeStars = (d, prefix) => Object.keys(d.games).filter(p => p.startsWith(prefix)).reduce((s, p) => s + sum(d.games[p]), 0);
+  // Ein Stempel pro Rang (eigene Farbe, eigenes Bild); je höher der Rang, desto prächtiger der Rand.
+  // Ab Großmeister/in bleibt der Stempel gleich, nur die römische Zahl im Band wächst.
+  const LOOK = [["#2f6fbf", "frage", 1, -6], ["#2b8a57", "kompass", 2, 4], ["#8a5a2b", "spuren", 3, -3], ["#6a4fb3", "lupe", 4, 5],
+    ["#d06a14", "birne", 5, -5], ["#c8372d", "pokal", 6, 3], ["#8e1f4f", "krone", 7, -4], ["#9a6a00", "kranz", 8, 6]];
+  const ring = (r, w, x = "") => `<circle cx="60" cy="60" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}" ${x}/>`;
+  const star5 = (x, y, s, f = "currentColor") => { let p = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * .45 : s; p += `${i ? "L" : "M"}${(x + r * Math.cos(a)).toFixed(1)} ${(y + r * Math.sin(a)).toFixed(1)}`; } return `<path d="${p}Z" fill="${f}"/>`; };
+  const pts = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i)).join("");
+  const zigzag = () => `<path d="${pts(71, i => { const a = i * Math.PI / 36, r = i % 2 ? 52 : 56.5; return `${i ? "L" : "M"}${(60 + r * Math.cos(a)).toFixed(1)} ${(60 + r * Math.sin(a)).toFixed(1)}`; })}Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const scallop = () => `<path d="${pts(24, i => { const a = i * Math.PI / 12, x = (60 + 53 * Math.cos(a)).toFixed(1), y = (60 + 53 * Math.sin(a)).toFixed(1); return i ? `A7.3 7.3 0 0 1 ${x} ${y}` : `M${x} ${y}`; })}Z" fill="none" stroke="currentColor" stroke-width="2.5"/>`;
+  const sideStars = star5(17.5, 60, 4) + star5(102.5, 60, 4);
+  const FRAMES = [null,
+    ring(54, 3) + ring(31, 1.6),
+    ring(54, 3) + ring(50, 2.2, `stroke-dasharray="0 4.6" stroke-linecap="round"`) + ring(31, 1.6),
+    ring(55, 2.5) + ring(51, 1.4) + ring(31, 1.6),
+    ring(55, 2.5) + ring(51, 1.4) + ring(31, 1.6) + sideStars,
+    zigzag() + ring(49, 1.6) + ring(31, 1.6),
+    zigzag() + ring(49, 1.6) + ring(31, 1.6) + ring(28, 1) + sideStars,
+    scallop() + ring(48, 1.6) + ring(31, 1.6) + ring(28, 1) + sideStars,
+    scallop() + ring(48, 2.4) + ring(45.5, 1) + ring(31, 1.6) + sideStars];
+  const paw = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(.95)" fill="currentColor"><ellipse cx="0" cy="3" rx="7" ry="5.6"/><circle cx="-6.6" cy="-4.4" r="2.6"/><circle cx="-2.3" cy="-8.6" r="2.7"/><circle cx="2.6" cy="-8.6" r="2.7"/><circle cx="6.8" cy="-4.4" r="2.6"/></g>`;
+  const crown = (dy = 0, s = 1) => `<g transform="translate(60 ${60 + dy}) scale(${s}) translate(-60 -60)" fill="currentColor"><path d="M42 70 L39.5 47 L51 57 L60 42 L69 57 L80.5 47 L78 70Z"/><rect x="41" y="72.5" width="38" height="5" rx="1.5"/><circle cx="39.5" cy="45" r="3"/><circle cx="60" cy="40" r="3"/><circle cx="80.5" cy="45" r="3"/><circle cx="60" cy="63" r="2.6" fill="#fff"/></g>`;
+  // Lorbeerzweig: Blätter auf einem Bogen von unten seitlich nach oben
+  const laurel = side => `<path d="${side < 0 ? "M57 85 A24 24 0 0 1 40 44" : "M63 85 A24 24 0 0 0 80 44"}" fill="none" stroke="currentColor" stroke-width="1.6"/>` + pts(5, i => {
+    const deg = side < 0 ? 255 - i * 22 : -75 + i * 22, a = deg * Math.PI / 180, x = (60 + 24 * Math.cos(a)).toFixed(1), y = (62 - 24 * Math.sin(a)).toFixed(1);
+    return `<ellipse cx="${x}" cy="${y}" rx="5" ry="2.1" transform="rotate(${-deg + 90 - side * 35} ${x} ${y})" fill="currentColor"/>`;
+  });
+  const MOTIFS = {
+    frage: `<path d="M50.5 52 a10 10 0 1 1 14.5 8.8 c-3.6 2 -5 3.8 -5 8.2" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><circle cx="60" cy="77.5" r="3.6" fill="currentColor"/><path d="M41 45v8M37 49h8M79 60v7M75.5 63.5h7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+    kompass: `<circle cx="60" cy="60" r="20" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M60 43 L66 60 L54 60Z" fill="currentColor"/><path d="M60 77 L66 60 L54 60Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M40 60h4M76 60h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="60" cy="60" r="2.2" fill="#fff"/>`,
+    spuren: paw(50, 71, -18) + paw(70, 50, 18),
+    lupe: `<circle cx="55" cy="55" r="13" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M64.5 64.5 L77 77" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M48 51 a8 8 0 0 1 6 -5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+    birne: `<path d="M60 39 a14 14 0 0 1 8 25.5 v4.5 h-16 v-4.5 A14 14 0 0 1 60 39z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><path d="M53 73.5h14M54.5 78h11M56 55l4 5 4-5M60 60v9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 33v-3M42 44l-2.5-2M78 44l2.5-2M38 55h-3M82 55h3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`,
+    pokal: `<path d="M47 40 h26 v9 a13 13 0 0 1 -26 0z" fill="currentColor"/><path d="M47 43 h-5 a6.5 6.5 0 0 0 7 12 M73 43 h5 a6.5 6.5 0 0 1 -7 12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><rect x="57" y="61" width="6" height="8" fill="currentColor"/><rect x="49" y="69" width="22" height="6.5" rx="1.5" fill="currentColor"/>${star5(60, 49, 5, "#fff")}`,
+    krone: crown(),
+    kranz: laurel(-1) + laurel(1) + crown(-6, .58),
+  };
+  let uid = 0;
+  function stamp(r, cls = "") {
+    if (!r.lvl) return `<span class="fs-slot ${cls}" aria-hidden="true"><b>?</b></span>`;
+    const [ink, motif, frame, rot] = LOOK[Math.min(r.lvl, LOOK.length) - 1], id = "fs" + uid++;
+    const top = r.base.toUpperCase(), band = r.n ? `<path d="M45 71h30l-3 5 3 5H45l3-5z" fill="currentColor"/><text x="60" y="79.3" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff" font-family="Georgia, serif">${roman(r.n)}</text>` : "";
+    return `<svg class="fs-stamp ${cls}" viewBox="0 0 120 120" style="color:${ink}" role="img" aria-label="Stempel ${esc(r.name)}">
+      <defs><filter id="${id}f" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6.1" result="h"/><feComposite in="SourceGraphic" in2="h" operator="in" result="s"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="s" in2="w" scale="2.2"/></filter>
+        <path id="${id}t" d="M22 60 A38 38 0 0 1 98 60"/><path id="${id}b" d="M14.5 60 A45.5 45.5 0 0 0 105.5 60"/></defs>
+      <g filter="url(#${id}f)" transform="rotate(${rot} 60 60)" opacity=".9">${FRAMES[frame]}${MOTIFS[motif]}${band}
+        <text font-size="${top.length > 13 ? 9.2 : 10.5}" font-weight="800" letter-spacing="1" fill="currentColor" font-family="system-ui, sans-serif"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc(top)}</textPath></text>
+        <text font-size="7.6" font-weight="700" letter-spacing=".6" fill="currentColor" font-family="system-ui, sans-serif"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">★ ab ${r.at} Sternen ★</textPath></text></g></svg>`;
+  }
+  function rankHtml(n, note) {
+    const r = rankAt(n), nx = rankOf(r.lvl + 1), need = nx.at - n;
+    return `<div class="fs-rang">${stamp(r)}
+      <div><span class="fs-rlab">Dein Rang</span> <b>${esc(r.name)}</b>
+        <div class="fs-bar"><i style="width:${Math.round((n - r.at) / (nx.at - r.at) * 100)}%"></i></div>
+        <small>Noch ${need} ${word(need)} bis <b>${esc(nx.name)}</b>${note ? ` · ${note}` : ""}</small></div></div>`;
+  }
+  // Heftseite „Meine Stempel“: erreichte Ränge gestempelt, der nächste als leerer Kreis, spätere bleiben geheim
+  function heftHtml(n) {
+    const r = rankAt(n), nx = rankOf(r.lvl + 1), need = nx.at - n;
+    return `<div class="fs-heft"><h3>Meine Stempel</h3><div class="fs-heft-row">
+      ${Array.from({ length: r.lvl }, (_, i) => stamp(rankOf(i + 1))).join("")}
+      <span class="fs-slot"><span><b>?</b>noch ${need} ★</span></span></div></div>`;
+  }
+
+  const sumHtml = (got, max, text, extra = "") => `<div class="fs-sum">
       <span class="fs-big">${star(true)}</span>
       <div><b>${got} von ${max} Sternen</b> ${text}
         <div class="fs-bar"><i style="width:${max ? Math.round(got / max * 100) : 0}%"></i></div>
-        <small>${star(true)} ab 50 % · ${star(true)}${star(true)} ab 80 % · ${star(true)}${star(true)}${star(true)} alles richtig</small></div></div>`;
+        <small>${star(true)} ab 50 % · ${star(true)}${star(true)} ab 80 % · ${star(true)}${star(true)}${star(true)} alles richtig</small></div>${extra}</div>`;
 
   const when = t => {
     const d = new Date(t), now = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -59,26 +139,33 @@ const FS = (() => {
     d.games[here()] = { n: gameName(), u, m: max, t: units.map(x => [x.id, x.label || x.id, x.group || ""]) };
     save(d);
     const sub = root.querySelector(".sub");
-    if (sub) sub.insertAdjacentHTML("afterend", sumHtml(got, max, got === max ? "– alles geschafft!" : "in diesem Lernspiel"));
+    const grade = gradeOf(here()), rang = grade ? rankHtml(gradeStars(d, grade), "Sterne aus allen Lernspielen zählen") : "";
+    if (sub) sub.insertAdjacentHTML("afterend", sumHtml(got, max, got === max ? "– alles geschafft!" : "in diesem Lernspiel", rang));
     const rec = recentList(here(), 5, false), foot = root.querySelector("footer");
     const sec = rec && `<section class="fs-verlauf"><h2><span>Zuletzt geübt</span></h2>${rec}</section>`;
     if (sec) foot ? foot.insertAdjacentHTML("beforebegin", sec) : root.insertAdjacentHTML("beforeend", sec);
   }
 
+  let rankUp = null; // neuer Rang aus der letzten Runde → Stempel auf der Ergebnis-Karte
   function log({ unit, label, result, stars: s }) {
     const d = load(), p = here(), g = d.games[p] || (d.games[p] = { n: gameName(), u: {}, m: 0 });
+    const grade = gradeOf(p), before = grade ? rankAt(gradeStars(d, grade)) : null;
     g.n = gameName();
     if (s != null) g.u[unit] = Math.max(s, g.u[unit] || 0);
     d.log.unshift({ t: Date.now(), p, g: g.n, l: label, r: result, s: s == null ? null : s });
     d.log = d.log.slice(0, MAX_LOG);
     save(d);
+    const after = grade ? rankAt(gradeStars(d, grade)) : null;
+    rankUp = after && after.lvl > before.lvl ? after : null;
   }
 
   const PCT_HINTS = ["Ab 50 % bekommst du den ersten Stern.", "Ab 80 % gibt es 2 Sterne.", "Alles richtig – dann gibt es 3 Sterne."];
   function resultHtml(s, old, hints = PCT_HINTS) {
-    const neu = s > (old || 0);
+    const neu = s > (old || 0), up = rankUp;
+    rankUp = null;
     return `<div class="fs-res">${starsHtml(s, "pop")}
-      <p>${neu ? `<b class="fs-neu">Neuer Rekord: ${s} ${word(s)}!</b> ` : s === 3 ? "<b>3 Sterne – stark!</b> " : ""}${s < 3 ? esc(hints[s]) : ""}</p></div>`;
+      <p>${neu ? `<b class="fs-neu">Neuer Rekord: ${s} ${word(s)}!</b> ` : s === 3 ? "<b>3 Sterne – stark!</b> " : ""}${s < 3 ? esc(hints[s]) : ""}</p>
+      ${up ? `<div class="fs-up">${stamp(up)}<small>Neuer Rang!</small><b>${esc(up.name)}</b></div>` : ""}</div>`;
   }
 
   // Übungen eines Lernspiels als Liste (mit Zwischenüberschriften, z. B. Thema → Stufen)
@@ -110,13 +197,17 @@ const FS = (() => {
         : mine.map(p => `<details class="fs-game"><summary><span>${esc(games[p].n)}</span>${count(sum(games[p]), games[p].m)}</summary>${topicRows(games[p])}</details>`).join("");
       return `<details class="fs-ch"><summary><span>${esc(name)}</span>${count(g, m)}</summary>${body}</details>`;
     });
-    const rec = recentList(here(), 6, true);
+    const rec = recentList(here(), 6, true), grade = gradeOf(here());
+    // auf einer Kapitel-Seite zählt der Rang trotzdem alle Lernspiele der Klasse
+    const all = grade ? gradeStars(load(), grade) : 0;
+    const rang = grade ? rankHtml(all, grade === here() ? "" : "Sterne aus allen Kapiteln zählen") + heftHtml(all) : "";
     const wrap = document.createElement("div");
     wrap.className = "fs-wrap";
     listEl.before(wrap);
     wrap.append(listEl);
     wrap.insertAdjacentHTML("beforeend", `<aside class="fs-panel">
       <h2><span>Mein Fortschritt</span></h2>
+      ${rang}
       <p class="fs-total">${star(true)} ${max ? `<b>${got} von ${max} Sternen</b> gesammelt` : "Noch keine Sterne – starte ein Lernspiel!"}</p>
       ${max ? `<p class="fs-hint">Tippe auf ein Kapitel, dann siehst du jedes Thema.</p>` : ""}
       ${parts.join("")}
@@ -127,8 +218,8 @@ const FS = (() => {
   document.head.insertAdjacentHTML("beforeend", `<style>
     .fs-st { display: inline-flex; gap: 1px; vertical-align: -3px; white-space: nowrap; }
     .fs-st svg, .fs-sum small svg, .fs-tile svg, .fs-total svg, .fs-cnt svg { width: 1.1em; height: 1.1em; }
-    .fs-st svg path, .fs-sum svg path, .fs-tile svg path, .fs-total svg path, .fs-cnt svg path { fill: #fff; stroke: #b9b0a0; stroke-width: 1.6; stroke-linejoin: round; }
-    .fs-st svg.on path, .fs-sum svg.on path, .fs-tile svg.on path, .fs-total svg.on path, .fs-cnt svg.on path { fill: #f5b800; stroke: #2f2a22; stroke-width: 1.4; }
+    .fs-st svg path, .fs-sum svg:not(.fs-stamp) path, .fs-tile svg path, .fs-total svg path, .fs-cnt svg path { fill: #fff; stroke: #b9b0a0; stroke-width: 1.6; stroke-linejoin: round; }
+    .fs-st svg.on path, .fs-sum svg.on:not(.fs-stamp) path, .fs-tile svg.on path, .fs-total svg.on path, .fs-cnt svg.on path { fill: #f5b800; stroke: #2f2a22; stroke-width: 1.4; }
     .topic small > .fs-st { display: flex; margin-top: 4px; }
     .topic small > .fs-st svg { width: 1.3em; height: 1.3em; }
     .fs-sum { display: flex; gap: 12px; align-items: center; background: #fff; border: 1.5px dashed #b9b0a0; border-radius: 6px; padding: 10px 14px; margin: -8px 0 24px; }
@@ -152,6 +243,31 @@ const FS = (() => {
       .fs-st.pop svg { animation: fs-pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
       .fs-st.pop svg:nth-child(2) { animation-delay: .25s; } .fs-st.pop svg:nth-child(3) { animation-delay: .5s; }
       @keyframes fs-pop { from { opacity: 0; scale: .2; } }
+    }
+    /* Ränge */
+    .fs-stamp { flex: none; width: 86px; height: 86px; display: block; }
+    .fs-slot { flex: none; width: 86px; height: 86px; border: 2px dashed #c9c1b2; border-radius: 50%; display: grid; place-items: center; text-align: center; color: #a69d8d; font-size: .74rem; line-height: 1.2; }
+    .fs-slot b { display: block; font-size: 1.5rem; color: #c9c1b2; }
+    .fs-heft { margin: 0 0 12px; padding: 8px 8px 10px 30px; border: 1.5px solid #d9d1c2; border-radius: 4px 10px 6px 8px;
+      background: linear-gradient(90deg, transparent 20px, #f2a7a0 20px, #f2a7a0 21.5px, transparent 21.5px), repeating-linear-gradient(#fffdf6 0 23px, #cfdcea 23px 24px); }
+    .fs-heft h3 { margin: 0 0 4px; font-size: .95rem; }
+    .fs-heft-row { display: flex; flex-wrap: wrap; gap: 2px; }
+    .fs-heft .fs-stamp, .fs-heft .fs-slot { width: 82px; height: 82px; }
+    .fs-rang { display: flex; gap: 12px; align-items: center; }
+    .fs-rang > div { flex: 1; min-width: 0; }
+    .fs-rang > div > b { font-size: 1.1rem; }
+    .fs-rlab { color: #7c7466; font-size: .82rem; font-weight: 600; }
+    .fs-sum { flex-wrap: wrap; }
+    .fs-sum .fs-rang { flex-basis: 100%; border-top: 1.5px dashed #d9d1c2; padding-top: 10px; }
+    .fs-sum .fs-rang small, .fs-panel .fs-rang small { display: block; color: #7c7466; font-size: .82rem; margin-top: 4px; }
+    .fs-panel .fs-rang { background: #fdf6d6; border-radius: 6px; padding: 6px 10px 8px 4px; margin: 0 0 10px; }
+    .fs-up { margin: 14px 0 0; }
+    .fs-up .fs-stamp { width: 160px; height: 160px; margin: 0 auto; }
+    .fs-up small { display: block; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; color: #7c7466; }
+    .fs-res .fs-up b { display: inline-block; font-size: 1.35rem; color: #2f2a22; background: linear-gradient(transparent 55%, #ffd96a 55%); padding: 0 4px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .fs-up .fs-stamp { animation: fs-stamp .5s .8s cubic-bezier(.3, 1.5, .5, 1) both; }
+      @keyframes fs-stamp { from { opacity: 0; transform: scale(2.3) rotate(-20deg); } }
     }
     /* Verlauf („Zuletzt geübt“) */
     .fs-verlauf { margin-top: 36px; }
