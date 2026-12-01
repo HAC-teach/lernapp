@@ -3,6 +3,10 @@
 // text = was sich geändert hat (für die Lehrkraft), ziel = optional Kapitelordner für die Vorschau.
 // Einträge der letzten 14 Tage bekommen das Kennzeichen „neu“.
 const NEUIGKEITEN = [
+  { datum: "2026-12-01", fach: "bio", wo: "Alle Klassen · alle Seiten",
+    text: "Neu: Ein Klick auf das Logo „Lernspiele“ oben links führt zurück zur Übersicht der Klasse (Kapitelliste)." },
+  { datum: "2026-12-01", fach: "de", wo: "2. Klasse · alle Seiten",
+    text: "Neu: Ein Klick auf das Logo „Lernspiele“ oben links führt zurück zur Übersicht der Klasse (Kapitelliste)." },
   { datum: "2026-12-01", fach: "bio", wo: "Alle Klassen · Übersicht und alle Lernspiele",
     text: "Neu: Ränge mit Stempeln. Die Sterne aus allen Lernspielen einer Klasse zählen zusammen. Ab 5 ★ Neugierig, ab 15 Entdecker/in, ab 30 Spurensucher/in, ab 50 Forscher/in, ab 80 Expert/in, ab 120 Profi, ab 170 Meister/in, danach alle 60 ★ Großmeister/in I, II, III … Jeder Rang hat einen eigenen Stempel (eigene Farbe und eigenes Bild, je höher der Rang, desto prächtiger der Rand). In „Mein Fortschritt“ stehen der Rang mit Balken bis zum nächsten und die Heftseite „Meine Stempel“, in jedem Lernspiel der Rang unter der Sternsumme. Wer einen neuen Rang erreicht, bekommt auf der Ergebnis-Karte den Stempel „aufgedrückt“. Neue Lernspiele nehmen nichts weg, sie bringen nur neue Sterne. Gleiche Ränge in allen Fächern." },
   { datum: "2026-12-01", fach: "de", wo: "2. Klasse · Übersicht und alle Lernspiele",

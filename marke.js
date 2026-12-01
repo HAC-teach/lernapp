@@ -24,4 +24,23 @@ document.head.insertAdjacentHTML("beforeend", `<style>
   .marke i { display: inline-block; margin-top: .2em; font-style: normal; font-size: .75em; font-weight: 700;
     color: var(--mk); background: var(--mk2); border-radius: 99px; padding: 0 .75em; }
 </style>`);
-document.querySelectorAll("[data-marke]").forEach(el => { el.innerHTML = marke(el.dataset.marke); });
+// Klick aufs Logo führt zur Startseite der Klasse (erster Ordner unter dem Hauptordner, z. B. bio2-…/).
+// Auf der neutralen Hauptseite und in der Lehrer-Ansicht bleibt das Logo ohne Link.
+const MARKE_START = (() => {
+  const s = document.currentScript; if (!s) return "";
+  const root = new URL(".", s.src).href, here = location.href.split(/[?#]/)[0];
+  if (!here.startsWith(root)) return "";
+  const ordner = here.slice(root.length).split("/")[0];
+  return ordner && !ordner.startsWith("lehrer-") && here.slice(root.length).includes("/") ? root + ordner + "/" : "";
+})();
+
+document.head.insertAdjacentHTML("beforeend", `<style>
+  a.marke-link { color: inherit; text-decoration: none; display: inline-block; border-radius: 14px; }
+  a.marke-link:hover .marke b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  a.marke-link:focus-visible { outline: 3px solid #f2c94c; outline-offset: 3px; }
+</style>`);
+document.querySelectorAll("[data-marke]").forEach(el => {
+  el.innerHTML = MARKE_START
+    ? `<a class="marke-link" href="${MARKE_START}" title="Zur Übersicht">${marke(el.dataset.marke)}</a>`
+    : marke(el.dataset.marke);
+});
