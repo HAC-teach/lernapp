@@ -3,6 +3,8 @@
 // text = was sich geändert hat (für die Lehrkraft), ziel = optional Kapitelordner für die Vorschau.
 // Einträge der letzten 14 Tage bekommen das Kennzeichen „neu“.
 const NEUIGKEITEN = [
+  { datum: "2026-12-01", fach: "de", wo: "2. Klasse · Grammatik · Die vier Fälle", ziel: "de2-eev6p9y1/grammatik/faelle/",
+    text: "Neues Lernspiel zur Bestimmung der vier Fälle, durchgehend mit den Fachbegriffen Nominativ, Genitiv, Dativ und Akkusativ (dazu 1.–4. Fall). Themen: I. Die vier Fälle und ihre Fragen (Wer oder was? Wessen? Wem? Wen oder was?, Begleiter der/des/dem/den, weiblich, sächlich, Mehrzahl), II. Fälle im Satz bestimmen und III. Fälle richtig verwenden (Verben mit Dativ oder Akkusativ, mir/mich, dir/dich, meinem/meinen/meines). Zwei neue Aufgabenarten zum aktiven Üben im Satz: Unter jeder markierten Wortgruppe wählen die Kinder den Fall, oder sie tippen alle Wortgruppen in einem bestimmten Fall an (auch Fallen wie „Den Kuchen hat mein Opa gebacken.“). Lernkarten, je 15 Fragen, Millionenshow und die Animation „Wörterwirbel“. Übliches Schulwissen, alle Sätze selbst ausgedacht." },
   { datum: "2026-12-01", fach: "bio", wo: "Alle Klassen · alle Seiten",
     text: "Neu: Ein Klick auf das Logo „Lernspiele“ oben links führt zurück zur Übersicht der Klasse (Kapitelliste)." },
   { datum: "2026-12-01", fach: "de", wo: "2. Klasse · alle Seiten",
