@@ -171,6 +171,7 @@
 <header class="top"><div class="in"><span data-marke="de"></span><span class="info">2. Klasse</span></div></header>
 <main id="app"></main>
 <script src="../../../marke.js"></script>
+<script src="../../../fortschritt.js"></script>
 <script src="questions.js"></script>
 <script src="fehlertexte.js"></script>
 <script src="lernen.js"></script>
@@ -209,17 +210,20 @@ const bestLine = (best, id) => {
   const s = LEVELS.filter(l => best[id + "-" + l.n] != null).map(l => `${l.name} ${best[id + "-" + l.n]} %`);
   return s.length ? ` · Bestwert ${s.join(", ")}` : "";
 };
+// Sterne: pro Stufe und für den Fehlertext (gefundene Fehler von allen)
+const lvStars = (best, id) => `<span class="fs-lv">${LEVELS.map(l => `<span>${l.name} ${FS.starsHtml(FS.stars(best[id + "-" + l.n]))}</span>`).join("")}</span>`;
+const textStars = (best, id) => { const t = textsOf(id); return t.length && best[id + "-text"] != null ? FS.stars(Math.round(best[id + "-text"] / errCount(t[0]) * 100)) : 0; };
 
 function home() {
   paint(null);
   const best = loadBest();
   const tile = (id, n, cls = "") =>
     `<button class="topic ${cls}" data-id="${id}" style="${themeVars(colorOf(id))}"><span class="head">${topicIcon(id) || `<span class="num">${n}</span>`}${esc(topicTitle(id))}</span>
-      <small>${id === "all" ? "" : `${(LESSONS[id] || []).length} Lernkarten · `}${LEVELS.length} Stufen${bestLine(best, id)}</small></button>`;
+      <small>${id === "all" ? "" : `${(LESSONS[id] || []).length} Lernkarten · `}${LEVELS.length} Stufen${lvStars(best, id)}</small></button>`;
   const ftile = (id, n) => {
     const texts = textsOf(id), N = texts.length ? errCount(texts[0]) : 0;
     return texts.length ? `<button class="topic ft" data-id="${id}" style="${themeVars(colorOf(id))}"><span class="head">${topicIcon(id) || `<span class="num">${n}</span>`}${esc(topicTitle(id))}</span>
-      <small>${texts.length} ${texts.length === 1 ? "Text" : "Texte"} · je ${N} Fehler${best[id + "-text"] != null ? ` · Bestwert ${best[id + "-text"]} von ${N}` : ""}</small></button>` : "";
+      <small>${texts.length} ${texts.length === 1 ? "Text" : "Texte"} · je ${N} Fehler${best[id + "-text"] != null ? ` · Bestwert ${best[id + "-text"]} von ${N}` : ""}${FS.starsHtml(textStars(best, id))}</small></button>` : "";
   };
   app.innerHTML = `
     <a class="back" href="../">← Rechtschreibung</a>
@@ -233,6 +237,9 @@ function home() {
     <p class="sub">In jedem Text sind genau ${errCount(FEHLERTEXTE[0])} Fehler versteckt. Findest du alle?</p>
     <div class="grid">${TOPICS.map((t, n) => ftile(t.id, n + 1)).join("")}</div>` : ""}
     <footer>Jede Runde hat ${ROUND} Aufgaben – jedes Mal andere. Was du falsch machst, kommt in der Runde noch ${REPEATS}-mal.</footer>`;
+  FS.home(app, ["all", ...TOPICS.map(t => t.id)].flatMap(id => [
+    ...LEVELS.map(l => ({ id: id + "-" + l.n, stars: FS.stars(best[id + "-" + l.n]) })),
+    ...(textsOf(id).length ? [{ id: id + "-text", stars: textStars(best, id) }] : [])]));
   app.querySelectorAll(".topic").forEach(b => b.onclick = () => b.classList.contains("ft") ? fehlertext(b.dataset.id) : b.dataset.id === "all" ? chooseLevel("all") : learn(b.dataset.id, 0));
   window.scrollTo(0, 0);
 }
@@ -276,7 +283,7 @@ function chooseLevel(id) {
       <h2>Wie schwer soll es sein?</h2>
       <p class="hint" style="margin:-6px 0 16px">Jede Runde hat ${ROUND} Aufgaben – jedes Mal andere.</p>
       <div class="levels">${LEVELS.map(l => `<button class="lvl" data-l="${l.n}">${lvDots(l.n)}<b>${l.name}</b>
-        <small>${best[id + "-" + l.n] != null ? `Bestwert ${best[id + "-" + l.n]} %` : "noch nicht gespielt"}</small></button>`).join("")}</div>
+        <small>${FS.starsHtml(FS.stars(best[id + "-" + l.n]))} ${best[id + "-" + l.n] != null ? `Bestwert ${best[id + "-" + l.n]} %` : "noch nicht gespielt"}</small></button>`).join("")}</div>
       ${id !== "all" && (LESSONS[id] || []).length ? `<p class="center" style="margin:18px 0 0"><button class="skip" id="relearn">Lernkarten ansehen</button></p>` : ""}
       ${textsOf(id).length ? `<p class="center" style="margin:10px 0 0"><button class="skip" id="ftext">Fehlertext zu diesem Thema</button></p>` : ""}
     </div>`;
@@ -500,7 +507,9 @@ function next() {
 
 function result() {
   const n = state.n, pct = Math.round(state.score / n * 100);
+  const oldStars = FS.stars(loadBest()[state.id + "-" + state.level]), stars = FS.stars(pct);
   saveBest(state.id + "-" + state.level, pct);
+  FS.log({ unit: state.id + "-" + state.level, label: `${topicTitle(state.id)} · ${levelName(state.level)}`, result: `${state.score} von ${n} beim ersten Versuch richtig (${pct} %)`, stars });
   paint(state.id === "all" ? null : state.id);
   const msg = pct === 100 ? `Perfekt! Du bist ein ${SPIEL.profi}!` : pct >= 80 ? "Sehr gut gemacht!" : pct >= 50 ? "Gut! Mit etwas Übung schaffst du noch mehr." : "Übe das Thema noch einmal – du schaffst das!";
   app.innerHTML = `
@@ -508,6 +517,7 @@ function result() {
       <h2>Ergebnis · ${lvDots(state.level)} ${levelName(state.level)}</h2>
       <div class="big">${state.score} / ${n}</div>
       <p style="margin:0">beim ersten Versuch richtig (${pct} %) · ${msg}</p>
+      ${FS.resultHtml(stars, oldStars)}
       ${state.repTotal ? `<p style="color:var(--muted)">Wiederholungen: ${state.repOk} von ${state.repTotal} richtig</p>` : ""}
       ${state.wrong.length ? `<div class="review"><b>Das solltest du wiederholen:</b><ul>${state.wrong.map(w =>
         `<li>${esc(w.q.type === "gross" || w.q.type === "wahl" ? w.correct : w.q.q)}${w.q.type === "gross" || w.q.type === "wahl" ? "" : `<span>Richtig: ${esc(w.correct)}</span>`}<span>${esc(w.q.info || "")}</span></li>`).join("")}</ul></div>` : ""}
@@ -602,7 +612,11 @@ function fehlertext(id, idx) {
     document.getElementById("home").onclick = home;
     document.getElementById("same").onclick = () => fehlertext(id, idx);
     if (texts.length > 1) document.getElementById("other").onclick = () => fehlertext(id);
+    const fsOld = textStars(loadBest(), id), fsNew = FS.stars(Math.round(found / N * 100));
     saveBest(id + "-text", found);
+    FS.log({ unit: id + "-text", label: `${topicTitle(id)} · Fehlertext`, result: `${found} von ${N} Fehlern gefunden`, stars: fsNew });
+    document.getElementById("fb").firstElementChild.insertAdjacentHTML("afterend", FS.resultHtml(fsNew, fsOld,
+      ["Finde mindestens die Hälfte der Fehler – dann gibt es den ersten Stern.", `Finde ${Math.ceil(N * .8)} von ${N} Fehlern für 2 Sterne.`, `Finde alle ${N} Fehler für 3 Sterne.`]));
     document.getElementById("fcard").scrollIntoView();
     fxEnd(found === N ? "perfect" : "done", id);
   };
