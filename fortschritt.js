@@ -81,11 +81,13 @@ const FS = (() => {
     kranz: laurel(-1) + laurel(1) + crown(-6, .58),
   };
   let uid = 0;
-  function stamp(r, cls = "") {
+  // btn = antippbar → öffnet die große Ansicht (openStamp)
+  function stamp(r, cls = "", btn = true) {
     if (!r.lvl) return `<span class="fs-slot ${cls}" aria-hidden="true"><b>?</b></span>`;
     const [ink, motif, frame, rot] = LOOK[Math.min(r.lvl, LOOK.length) - 1], id = "fs" + uid++;
     const top = r.base.toUpperCase(), band = r.n ? `<path d="M45 71h30l-3 5 3 5H45l3-5z" fill="currentColor"/><text x="60" y="79.3" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff" font-family="Georgia, serif">${roman(r.n)}</text>` : "";
-    return `<svg class="fs-stamp ${cls}" viewBox="0 0 120 120" style="color:${ink}" role="img" aria-label="Stempel ${esc(r.name)}">
+    const role = btn ? `data-lvl="${r.lvl}" tabindex="0" role="button" aria-label="Stempel ${esc(r.name)} – größer ansehen"` : `role="img" aria-label="Stempel ${esc(r.name)}"`;
+    return `<svg class="fs-stamp ${cls}" viewBox="0 0 120 120" style="color:${ink}" ${role}>
       <defs><filter id="${id}f" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="n"/>
         <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6.1" result="h"/><feComposite in="SourceGraphic" in2="h" operator="in" result="s"/>
         <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="s" in2="w" scale="2.2"/></filter>
@@ -108,6 +110,89 @@ const FS = (() => {
       ${Array.from({ length: r.lvl }, (_, i) => stamp(rankOf(i + 1))).join("")}
       <span class="fs-slot"><span><b>?</b>noch ${need} ★</span></span></div></div>`;
   }
+
+  // Große Ansicht: Stempel antippen → er erscheint groß als Münze, die man mit dem Finger / der Maus drehen kann.
+  // Zurück mit ✕, „Zurück“, Esc oder der Zurück-Taste des Handys.
+  let view = null;
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function openStamp(lvl, from) {
+    if (view) return;
+    const r = rankOf(lvl), ink = LOOK[Math.min(lvl, LOOK.length) - 1][0];
+    const edge = Array.from({ length: 11 }, (_, i) => `<i style="transform:translateZ(${(i - 5) * .9}px)"></i>`).join("");
+    view = document.createElement("div");
+    view.className = "fs-view";
+    view.setAttribute("role", "dialog");
+    view.setAttribute("aria-modal", "true");
+    view.setAttribute("aria-label", `Stempel ${r.name}`);
+    view.innerHTML = `<div class="fs-vbar"><button type="button" class="fs-vback">← Zurück</button><button type="button" class="fs-vx" aria-label="Schließen">✕</button></div>
+      <div class="fs-vstage" tabindex="0" aria-label="Stempel drehen: ziehen oder Pfeiltasten"><div class="fs-spin"><div class="fs-coin" style="--ink:${ink}">${edge}
+        <div class="fs-face">${stamp(r, "", false)}</div>
+        <div class="fs-face fs-back"><div><small>Rang ${lvl}</small><b>${esc(r.name)}</b><span>★ ab ${r.at} Sternen ★</span><em>Lernspiele</em></div></div></div></div></div>
+      <div class="fs-vcap"><b>${esc(r.name)}</b><span>Rang ${lvl} · ab ${r.at} Sternen</span>
+        <button type="button" class="fs-vflip">↻ Umdrehen</button><small>Zum Drehen ziehen oder wischen</small></div>`;
+    document.body.append(view);
+    document.documentElement.classList.add("fs-noscroll");
+    const coin = view.querySelector(".fs-coin"), stage = view.querySelector(".fs-vstage");
+    let rx = -10, ry = 0, vx = 0, vy = 0, drag = null, tw = null, raf = 0;
+    const draw = () => { coin.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; };
+    const tick = () => {
+      raf = 0;
+      if (tw) {
+        const k = Math.min(1, (performance.now() - tw.t0) / 650), e = 1 - Math.pow(1 - k, 3);
+        ry = tw.y0 + (tw.y1 - tw.y0) * e; rx = tw.x0 + (tw.x1 - tw.x0) * e;
+        if (k === 1) tw = null;
+      } else if (!drag) {
+        ry += vy; rx += vx; vy *= .95; vx *= .9;
+        rx += (-10 - rx) * .04; // kippt langsam zurück
+        if (Math.abs(vy) < .02 && Math.abs(vx) < .02 && Math.abs(rx + 10) < .1) { draw(); return; }
+      }
+      draw();
+      raf = requestAnimationFrame(tick);
+    };
+    const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    // flip: zur nächsten Seite (Vorder- ↔ Rückseite), sonst um dy Grad weiter
+    const turn = (dy, dx = 0, flip = false) => { vx = vy = 0; tw = { t0: performance.now(), y0: ry, y1: flip ? Math.round(ry / 180) * 180 + 180 : ry + dy, x0: rx, x1: Math.max(-50, Math.min(50, rx + dx)) }; if (calm()) { ry = tw.y1; rx = tw.x1; tw = null; draw(); } else go(); };
+    stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; tw = null; vx = vy = 0; stage.setPointerCapture(e.pointerId); stage.classList.add("grab"); });
+    stage.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag = { x: e.clientX, y: e.clientY };
+      vy = dx * .6; vx = -dy * .4;
+      ry += vy; rx = Math.max(-60, Math.min(60, rx + vx));
+      draw();
+    });
+    const up = () => { if (!drag) return; drag = null; stage.classList.remove("grab"); if (calm()) vx = vy = 0; go(); };
+    stage.addEventListener("pointerup", up);
+    stage.addEventListener("pointercancel", up);
+    stage.addEventListener("keydown", e => {
+      const m = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, 20], ArrowDown: [0, -20] }[e.key];
+      if (m) { e.preventDefault(); turn(m[0], m[1]); }
+    });
+    view.querySelector(".fs-vflip").onclick = () => turn(0, 0, true);
+    view.querySelector(".fs-vx").onclick = view.querySelector(".fs-vback").onclick = () => history.state && history.state.fsStamp ? history.back() : closeStamp();
+    view._from = from;
+    history.pushState({ fsStamp: 1 }, "");
+    draw();
+    view.querySelector(".fs-vx").focus();
+  }
+  function closeStamp() {
+    if (!view) return;
+    const from = view._from;
+    view.remove();
+    view = null;
+    document.documentElement.classList.remove("fs-noscroll");
+    if (from && from.isConnected) from.focus();
+  }
+  addEventListener("popstate", closeStamp);
+  document.addEventListener("keydown", e => {
+    if (view && e.key === "Escape") { e.preventDefault(); history.state && history.state.fsStamp ? history.back() : closeStamp(); return; }
+    const s = !view && (e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".fs-stamp[data-lvl]");
+    if (s) { e.preventDefault(); openStamp(+s.dataset.lvl, s); }
+  });
+  document.addEventListener("click", e => {
+    const s = !view && e.target.closest && e.target.closest(".fs-stamp[data-lvl]");
+    if (s) { e.preventDefault(); openStamp(+s.dataset.lvl, s); }
+  });
 
   const sumHtml = (got, max, text, extra = "") => `<div class="fs-sum">
       <span class="fs-big">${star(true)}</span>
@@ -268,6 +353,42 @@ const FS = (() => {
     @media (prefers-reduced-motion: no-preference) {
       .fs-up .fs-stamp { animation: fs-stamp .5s .8s cubic-bezier(.3, 1.5, .5, 1) both; }
       @keyframes fs-stamp { from { opacity: 0; transform: scale(2.3) rotate(-20deg); } }
+    }
+    /* Stempel antippen → große, drehbare Ansicht */
+    .fs-stamp[data-lvl] { cursor: zoom-in; border-radius: 50%; transition: transform .15s; }
+    .fs-stamp[data-lvl]:hover { transform: scale(1.06) rotate(-2deg); }
+    .fs-stamp[data-lvl]:focus-visible { outline: 3px solid #f5b800; outline-offset: 2px; }
+    html.fs-noscroll { overflow: hidden; }
+    .fs-view { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; color: #2f2a22;
+      background: linear-gradient(rgba(255, 253, 246, .96), rgba(255, 253, 246, .96)), repeating-linear-gradient(0deg, #cfdcea 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, #cfdcea 0 1px, transparent 1px 22px);
+      background-color: #fffdf6; font-family: inherit; }
+    .fs-vbar { width: 100%; max-width: 720px; display: flex; justify-content: space-between; padding: 12px 14px 0; box-sizing: border-box; }
+    .fs-vbar button, .fs-vflip { font: inherit; font-weight: 700; color: #2f2a22; background: #fff; border: 1.5px solid #2f2a22; border-radius: 4px 12px 6px 10px; cursor: pointer; }
+    .fs-vback { padding: 8px 14px; }
+    .fs-vx { width: 44px; height: 44px; font-size: 1.3rem; line-height: 1; }
+    .fs-vbar button:hover, .fs-vflip:hover { background: #fdf6d6; }
+    .fs-vstage { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; perspective: 900px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; }
+    .fs-vstage.grab { cursor: grabbing; }
+    .fs-spin { transform-style: preserve-3d; }
+    .fs-coin { --s: min(82vw, 52vh, 380px); position: relative; width: var(--s); height: var(--s); transform-style: preserve-3d; }
+    .fs-coin > i { position: absolute; inset: 0; border-radius: 50%; background: #e4d9c1; border: 2px solid #c9bb9c; box-sizing: border-box; }
+    .fs-face { position: absolute; inset: 0; border-radius: 50%; background: #fffdf6; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: translateZ(5px);
+      box-shadow: inset 0 0 0 2px #d9cfb9, inset 0 0 30px rgba(140, 120, 80, .18); display: grid; place-items: center; }
+    .fs-face .fs-stamp { width: 92%; height: 92%; }
+    .fs-back { transform: rotateY(180deg) translateZ(5px); background: radial-gradient(circle, #fffdf6 58%, #f6efdc 100%); }
+    .fs-back > div { width: 74%; aspect-ratio: 1; border-radius: 50%; border: 3px double var(--ink); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+    .fs-back small { font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: calc(var(--s) * .045); }
+    .fs-back b { font-size: calc(var(--s) * .085); line-height: 1.1; padding: 0 8%; }
+    .fs-back span { font-weight: 700; font-size: calc(var(--s) * .05); }
+    .fs-back em { font-style: normal; font-size: calc(var(--s) * .04); opacity: .7; margin-top: 4px; }
+    .fs-vcap { text-align: center; padding: 0 16px 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .fs-vcap > b { font-size: 1.5rem; background: linear-gradient(transparent 55%, #ffd96a 55%); padding: 0 4px; }
+    .fs-vcap > span { color: #7c7466; font-weight: 600; }
+    .fs-vflip { padding: 7px 16px; margin-top: 8px; }
+    .fs-vcap small { color: #7c7466; font-size: .82rem; }
+    @media (prefers-reduced-motion: no-preference) {
+      .fs-spin { animation: fs-spin 1.1s cubic-bezier(.2, .8, .3, 1) both; }
+      @keyframes fs-spin { from { opacity: 0; transform: scale(.3) rotateY(-540deg); } 30% { opacity: 1; } }
     }
     /* Verlauf („Zuletzt geübt“) */
     .fs-verlauf { margin-top: 36px; }
