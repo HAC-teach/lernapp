@@ -84,7 +84,7 @@ const FS = (() => {
   // Übungen eines Lernspiels als Liste (mit Zwischenüberschriften, z. B. Thema → Stufen)
   function topicRows(g) {
     let grp = null;
-    return `<ul class="fs-rows">${(g.t || Object.keys(g.u).map(id => [id, id, ""])).map(([id, label, group]) => {
+    return `<ul class="fs-rows">${g.t.map(([id, label, group]) => {
       const head = group && group !== grp ? `<li class="fs-grp">${esc(group)}</li>` : "";
       grp = group;
       return `${head}<li class="${group ? "in" : ""}"><span>${esc(label)}</span>${starsHtml(g.u[id] || 0)}</li>`;
@@ -100,7 +100,8 @@ const FS = (() => {
     const parts = [...listEl.querySelectorAll("a[href]")].map(a => {
       const prefix = path(new URL(a.getAttribute("href"), location.href).pathname);
       const name = (a.querySelector(".head") || a).textContent.trim().replace(/^(\d+)\s*/, "$1. ");
-      const mine = Object.keys(games).filter(p => p.startsWith(prefix) && games[p].m).sort((x, y) => games[x].n.localeCompare(games[y].n, "de"));
+      // nur Lernspiele mit gespeicherten Themennamen (t); ältere Einträge ohne Namen werden beim nächsten Öffnen erneuert
+      const mine = Object.keys(games).filter(p => p.startsWith(prefix) && games[p].m && Array.isArray(games[p].t)).sort((x, y) => games[x].n.localeCompare(games[y].n, "de"));
       const g = mine.reduce((s, p) => s + sum(games[p]), 0), m = mine.reduce((s, p) => s + games[p].m, 0);
       if (!m) return `<div class="fs-ch none"><span>${esc(name)}</span><small>noch nicht geöffnet</small></div>`;
       got += g; max += m;
