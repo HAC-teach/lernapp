@@ -120,6 +120,26 @@
   .satz button:disabled { cursor: default; }
   .satz .bad { color: var(--bad) !important; background: var(--bad-soft) !important; border-bottom: 3px solid var(--bad); }
   .satz .ok { color: var(--ok) !important; background: var(--ok-soft) !important; border-bottom-color: var(--ok); }
+  /* Umlaute: jedes a, o, u ist antippbar und bekommt Punkte (ä, ö, ü) */
+  .satz .vk { font: inherit; color: inherit; border: 0; margin: 0; padding: 0 1px; background: none; line-height: 1.4; border-radius: 4px;
+    border-bottom: 3px dotted var(--c); position: relative; }
+  .satz .vk::after { content: ""; position: absolute; inset: -10px -3px; }
+  .satz .vk:hover:not(:disabled) { background: var(--soft); }
+  .satz .vk.up { color: var(--ci); background: var(--soft); border-bottom-style: solid; }
+  /* Satzzeichen: Lücken zwischen den Wörtern */
+  .satz .gap { font: inherit; color: var(--ci); border: 0; border-bottom: 3px dashed var(--c); background: none; margin: 0 1px; padding: 0 3px;
+    min-width: 1em; line-height: 1.4; border-radius: 4px 4px 0 0; position: relative; vertical-align: baseline; white-space: pre; }
+  .satz .gap::after { content: ""; position: absolute; inset: -10px -4px; }
+  .satz .gap:hover:not(:disabled) { background: var(--soft); }
+  .satz .gap.full { border-bottom-style: solid; background: var(--soft); }
+  .satz .gap.on { background: var(--mid); border-bottom-style: solid; box-shadow: 0 0 0 2px var(--c); }
+  .palette { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1.5px dashed var(--border); }
+  .palette .pz { font: inherit; font-size: 1.6rem; font-weight: 800; line-height: 1; min-width: 52px; height: 52px; background: var(--card); color: var(--ci);
+    border: 1.5px solid var(--ink); border-radius: 6px; box-shadow: 2px 2px 0 var(--ink); }
+  .palette .pz:hover:not(:disabled) { background: var(--soft); }
+  .palette .pz:disabled { opacity: .4; cursor: default; }
+  .palette .pz.del { font-size: 1rem; padding: 0 12px; color: var(--text); }
+  .palette small { flex-basis: 100%; color: var(--muted); font-size: .9rem; }
   .again { display: inline-block; font-size: .8rem; font-weight: 700; color: var(--ci); border: 1.5px solid var(--c); background: var(--soft); border-radius: 99px; padding: 1px 10px; margin-bottom: 10px; }
   .solution { margin-top: 14px; background: var(--note); border-radius: 2px; padding: 12px 14px; box-shadow: 1px 2px 5px rgba(0, 0, 0, .12); transform: rotate(-.3deg); }
   .solution .satz { font-size: 1.15rem; line-height: 1.7; margin: 4px 0 8px; }
@@ -185,6 +205,7 @@ const app = document.getElementById("app");
 const ROUND = 15, REPEATS = 2;
 const LEVELS = [{ n: 1, name: "leicht" }, { n: 2, name: "mittel" }, { n: 3, name: "schwer" }, { n: 4, name: "sehr schwer" }];
 const KEY = SPIEL.key;
+const SATZ = ["gross", "wahl", "umlaut", "zeichen"]; // Übungssätze mit „Lösung zeigen“
 let state = null;
 document.title = SPIEL.title + " Lernspiel";
 QUESTIONS.forEach((q, i) => { q.nr = i; if (!q.q) q.q = SPIEL.prompts[q.type] || ""; });
@@ -226,7 +247,7 @@ function home() {
       <small>${texts.length} ${texts.length === 1 ? "Text" : "Texte"} · je ${N} Fehler${best[id + "-text"] != null ? ` · Bestwert ${best[id + "-text"]} von ${N}` : ""}${FS.starsHtml(textStars(best, id))}</small></button>` : "";
   };
   app.innerHTML = `
-    <a class="back" href="../">← Rechtschreibung</a>
+    <a class="back" href="../">← ${esc(SPIEL.kapitel || "Rechtschreibung")}</a>
     <h1><span class="hl">${esc(SPIEL.title)}</span></h1>
     <p class="sub">Wähle ein Thema: Zuerst lernst du mit den Karten. Dann wählst du, wie schwer es sein soll: leicht, mittel, schwer oder sehr schwer.</p>
     <div class="grid">
@@ -316,7 +337,7 @@ function render() {
   state.answered = false;
   state.pick = null;
   paint(q.topic);
-  const satz = q.type === "gross" || q.type === "wahl";
+  const satz = SATZ.includes(q.type);
   app.innerHTML = `
     ${topicHead(q.topic)}
     <div class="bar"><button class="btn ghost" id="quit" style="padding:6px 12px">← Themen</button>
@@ -333,7 +354,7 @@ function render() {
   document.getElementById("quit").onclick = home;
   const go = document.getElementById("go");
   go.onclick = () => state.answered ? next() : check();
-  ({ gross: renderGross, wahl: renderWahl, mc: renderMC, tf: renderTF, match: renderMatch, multi: renderMulti })[q.type](q, document.getElementById("body"), go);
+  ({ gross: renderGross, wahl: renderWahl, umlaut: renderUmlaut, zeichen: renderZeichen, mc: renderMC, tf: renderTF, match: renderMatch, multi: renderMulti })[q.type](q, document.getElementById("body"), go);
   if (satz) document.getElementById("reset").onclick = () => { if (!state.answered) state.reset(); };
 }
 
@@ -387,6 +408,84 @@ function renderWahl(q, el, go) {
     return {
       ok, correct: plain,
       solution: parts.map((p, i) => typeof p === "string" ? esc(p) : `<mark class="${cur[i] !== p.right ? "fixd" : ""}">${esc(p.opts[p.right])}</mark>`).join("")
+    };
+  };
+}
+
+// Umlaute: Der Satz steht ohne Umlaut-Punkte da. Jedes a, o und u kann man antippen: Dann bekommt es Punkte (ä, ö, ü), noch einmal → wieder weg.
+// Nicht antippbar ist das u in au, äu, eu und qu.
+const UML = { a: "ä", o: "ö", u: "ü", A: "Ä", O: "Ö", U: "Ü" }, PLAIN = { ä: "a", ö: "o", ü: "u", Ä: "A", Ö: "O", Ü: "U" };
+function renderUmlaut(q, el, go) {
+  const ch = [...q.text];
+  const spot = ch.map((c, i) => { const b = PLAIN[c] || c; return !!UML[b] && !(/[uU]/.test(b) && /[aAäÄeEqQ]/.test(ch[i - 1] || "")); });
+  let cur = ch.map(() => false);
+  const draw = () => {
+    el.innerHTML = `<p class="satz"><span class="wd">${ch.map((c, i) => c === " " ? `</span> <span class="wd">`
+      : spot[i] ? `<button class="vk${cur[i] ? " up" : ""}" data-i="${i}">${cur[i] ? UML[PLAIN[c] || c] : PLAIN[c] || c}</button>` : esc(c)).join("")}</span></p>`;
+    el.querySelectorAll(".vk").forEach(b => b.onclick = () => { if (state.answered) return; cur[+b.dataset.i] = !cur[+b.dataset.i]; draw(); });
+  };
+  draw();
+  go.disabled = false;
+  state.reset = () => { cur = ch.map(() => false); draw(); };
+  state.grade = () => {
+    const wrong = ch.map((c, i) => spot[i] && cur[i] !== !!PLAIN[c]);
+    el.querySelectorAll(".vk").forEach(b => { const i = +b.dataset.i; b.disabled = true; if (wrong[i]) b.classList.add("bad"); else if (cur[i]) b.classList.add("ok"); });
+    return {
+      ok: !wrong.some(Boolean), correct: q.text,
+      solution: ch.map((c, i) => PLAIN[c] || wrong[i] ? `<mark class="${wrong[i] ? "fixd" : ""}">${esc(c)}</mark>` : esc(c)).join("")
+    };
+  };
+}
+
+// Satzzeichen: Der Text steht ohne die Zeichen aus SPIEL.zeichen da (andere Zeichen bleiben stehen). Hinter jedem Wort ist eine Lücke.
+// SPIEL.zyklus = Liste (z. B. ["", ".", "?", "!"]): Antippen wechselt der Reihe nach.
+// Ohne zyklus: Lücke antippen, dann Zeichen aus der Leiste einfügen (mehrere pro Lücke möglich, z. B. !“, oder : „).
+function parseZeichen(text) {
+  const isM = c => SPIEL.zeichen.includes(c);
+  const toks = text.split(" ").map(t => {
+    const c = [...t]; let a = 0, b = c.length;
+    while (a < b && isM(c[a])) a++;
+    while (b > a && isM(c[b - 1])) b--;
+    return { lead: c.slice(0, a).join(""), core: c.slice(a, b).join(""), trail: c.slice(b).join("") };
+  });
+  return { toks, words: toks.map(t => t.core), gaps: [toks[0].lead, ...toks.map((t, i) => t.trail + (toks[i + 1] ? toks[i + 1].lead : ""))] };
+}
+const gapText = s => s.replace(/([^„ ])„/g, "$1 „");
+function renderZeichen(q, el, go) {
+  const { toks, words, gaps } = parseZeichen(q.text), zyklus = SPIEL.zyklus, first = SPIEL.zeichen.includes("„") ? 0 : 1;
+  let cur = gaps.map(() => ""), sel = null;
+  const gapBtn = i => i < first ? "" : `<button class="gap${cur[i] ? " full" : ""}${sel === i ? " on" : ""}" data-g="${i}" aria-label="Lücke">${cur[i] ? esc(gapText(cur[i])) : " "}</button>`;
+  const draw = () => {
+    el.innerHTML = `<p class="satz">${words.map((w, i) => `<span class="wd">${i === 0 ? gapBtn(0) : ""}${esc(w)}${gapBtn(i + 1)}</span>`).join(" ")}</p>
+      ${zyklus ? "" : `<div class="palette">${[...SPIEL.zeichen].map(z => `<button class="pz" data-z="${esc(z)}"${sel == null ? " disabled" : ""}>${esc(z)}</button>`).join("")}
+        <button class="pz del" data-z=""${sel == null || !cur[sel] ? " disabled" : ""}>⌫ löschen</button>
+        <small>${sel == null ? "Tippe zuerst auf eine Lücke im Satz." : "Tippe auf ein Zeichen. Es kommt in die markierte Lücke."}</small></div>`}`;
+    el.querySelectorAll(".gap").forEach(b => b.onclick = () => {
+      if (state.answered) return;
+      const i = +b.dataset.g;
+      if (zyklus) cur[i] = zyklus[(zyklus.indexOf(cur[i]) + 1) % zyklus.length]; else sel = i;
+      draw();
+    });
+    el.querySelectorAll(".pz").forEach(b => b.onclick = () => {
+      if (state.answered || sel == null) return;
+      const z = b.dataset.z;
+      cur[sel] = z ? (cur[sel].length < 4 ? cur[sel] + z : cur[sel]) : cur[sel].slice(0, -1);
+      draw();
+    });
+  };
+  draw();
+  go.disabled = false;
+  state.reset = () => { cur = gaps.map(() => ""); sel = null; draw(); };
+  state.grade = () => {
+    sel = null; draw();
+    const wrong = gaps.map((g, i) => cur[i] !== g);
+    el.querySelectorAll(".gap").forEach(b => { const i = +b.dataset.g; b.disabled = true; if (wrong[i]) b.classList.add("bad"); else if (cur[i]) b.classList.add("ok"); });
+    const pal = el.querySelector(".palette");
+    if (pal) pal.remove();
+    const mk = (s, i) => s ? `<mark class="${wrong[i] ? "fixd" : ""}">${esc(s)}</mark>` : "";
+    return {
+      ok: !wrong.some(Boolean), correct: q.text,
+      solution: toks.map((t, i) => mk(t.lead, i) + esc(t.core) + mk(t.trail, i + 1)).join(" ")
     };
   };
 }
@@ -520,7 +619,7 @@ function result() {
       ${state.id === "all" ? "" : FS.resultHtml(stars, oldStars)}
       ${state.repTotal ? `<p style="color:var(--muted)">Wiederholungen: ${state.repOk} von ${state.repTotal} richtig</p>` : ""}
       ${state.wrong.length ? `<div class="review"><b>Das solltest du wiederholen:</b><ul>${state.wrong.map(w =>
-        `<li>${esc(w.q.type === "gross" || w.q.type === "wahl" ? w.correct : w.q.q)}${w.q.type === "gross" || w.q.type === "wahl" ? "" : `<span>Richtig: ${esc(w.correct)}</span>`}<span>${esc(w.q.info || "")}</span></li>`).join("")}</ul></div>` : ""}
+        `<li>${esc(SATZ.includes(w.q.type) ? w.correct : w.q.q)}${SATZ.includes(w.q.type) ? "" : `<span>Richtig: ${esc(w.correct)}</span>`}<span>${esc(w.q.info || "")}</span></li>`).join("")}</ul></div>` : ""}
       <div class="actions" style="justify-content:center">
         <button class="btn ghost" id="home">Themen</button>
         ${state.id !== "all" && LESSONS[state.id] ? `<button class="btn ghost" id="relearn">Lernkarten</button>` : ""}
@@ -571,7 +670,7 @@ function fehlertext(id, idx) {
       <span>Fehlertext${texts.length > 1 ? ` ${idx + 1} von ${texts.length}` : ""}</span></div>
     <div class="card" id="fcard">
       <h2>${esc(t.title)}</h2>
-      <p class="q">In diesem Text sind genau ${N} Fehler versteckt. Tippe die falsch geschriebenen Wörter an. Tippst du noch einmal, ist das Wort wieder frei.</p>
+      <p class="q">In diesem Text sind genau ${N} Fehler versteckt. ${esc(SPIEL.fehlerFrage || "Tippe die falsch geschriebenen Wörter an.")} Tippst du noch einmal, ist das Wort wieder frei.</p>
       ${t.hint ? `<p class="hint">${esc(t.hint)}</p>` : ""}
       <div id="fb"></div>
       <div class="ftext">${paras.map(p => `<p>${p.map(w => `<button class="w" data-i="${w.i}">${esc(w.err ? w.pre + w.err.bad + w.post : w.word)}</button>`).join(" ")}</p>`).join("")}</div>
