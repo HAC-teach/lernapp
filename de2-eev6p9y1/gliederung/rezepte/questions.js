@@ -33,9 +33,6 @@ const TOPICS = [
 
 const QUESTIONS = [
   // ---------- I. Der Bauplan eines Rezepts ----------
-  { topic: "bauplan", type: "order", q: "In welcher Reihenfolge stehen die Teile eines Rezepts?",
-    items: ["Titel", "Zutaten", "Material", "Zubereitung", "Schlusssatz"],
-    info: "Titel – Zutaten – Material – Zubereitung – Schlusssatz. Die Teile stehen immer in dieser Reihenfolge." },
   { topic: "bauplan", type: "match", q: "Wie schreibt man diese Teile? Ordne zu.",
     pairs: [
       ["Titel", "groß, oben in der Mitte"],
@@ -65,14 +62,12 @@ const QUESTIONS = [
   { topic: "bauplan", type: "mc", q: "Was muss bei jeder Zutat dabeistehen?",
     options: ["die Mengenangabe, z. B. 250 g", "das Küchengerät", "der Preis", "ein Bild"], answer: 0,
     info: "Zutaten stehen mit Mengenangaben in der Liste: 250 g Mehl, 2 Eier, 1 Prise Salz." },
-  { topic: "bauplan", type: "tf", q: "Das Material steht vor den Zutaten.", answer: false,
-    info: "Falsch: Zuerst kommen die Zutaten, danach das Material." },
   { topic: "bauplan", type: "mc", q: "Wie schreibt man die Zubereitung?",
     options: ["die Arbeitsschritte der Reihe nach, mit abwechslungsreichen Satzanfängen, in Absätzen", "als Liste mit Aufzählungspunkten, ohne ganze Sätze", "in einem einzigen langen Satz", "nur mit Bildern"], answer: 0,
     info: "Die Zubereitung besteht aus ganzen Sätzen: Zuerst … Anschließend … Zum Schluss … – aufgeteilt in Absätze." },
   { topic: "bauplan", type: "mc", q: "Ein Rezept hat diese Teile: Titel – Zutaten – Zubereitung – „Guten Appetit!“. Welcher Teil fehlt?",
     options: ["Material", "Ziel des Spieles", "Anzahl der Spieler", "Regeln"], answer: 0,
-    info: "Zwischen den Zutaten und der Zubereitung fehlt das Material: die Küchengeräte, die man braucht." },
+    info: "Es fehlt das Material: die Küchengeräte, die man braucht." },
 
   // ---------- II. Textteile in den Bauplan legen ----------
   { topic: "zuordnen", type: "bauplan", text: "shake", q: "Erdbeer-Bananen-Shake: Lege die Textteile an die richtige Stelle im Bauplan.",

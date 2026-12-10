@@ -13,7 +13,7 @@ const LESSONS = {
         "Regeln:",
         "Schlusssatz – ohne Überschrift"
       ],
-      tip: "Die Teile stehen immer in dieser Reihenfolge. Die Zwischenüberschriften werden unterstrichen." },
+      tip: "Die Zwischenüberschriften werden unterstrichen." },
     { title: "Material und Ziel des Spieles",
       points: [
         "Material: untereinander, mit Aufzählungspunkten",
@@ -30,7 +30,7 @@ const LESSONS = {
       ] },
     { title: "So sieht das im Heft aus",
       beispiel: "sackhuepfen",
-      tip: "Merke: Anzahl der Spieler und Material, danach Ziel des Spieles und Regeln. Am Ende steht der Schlusssatz." }
+      tip: "Merke: Die Zwischenüberschriften werden unterstrichen. Titel und Schlusssatz haben keine Zwischenüberschrift." }
   ],
   zuordnen: [
     { title: "So erkennst du die Teile",

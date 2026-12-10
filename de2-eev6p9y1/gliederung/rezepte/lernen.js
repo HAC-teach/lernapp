@@ -12,7 +12,7 @@ const LESSONS = {
         "Zubereitung:",
         "Schlusssatz – ohne Überschrift"
       ],
-      tip: "Die Teile stehen immer in dieser Reihenfolge. Die Zwischenüberschriften werden unterstrichen." },
+      tip: "Die Zwischenüberschriften werden unterstrichen." },
     { title: "Zutaten und Material",
       points: [
         "untereinander, mit Aufzählungspunkten",
@@ -28,7 +28,7 @@ const LESSONS = {
       ] },
     { title: "So sieht das im Heft aus",
       beispiel: "beerenbecher",
-      tip: "Merke: Zutaten und Material, danach die Zubereitung. Am Ende steht der Schlusssatz." }
+      tip: "Merke: Die Zwischenüberschriften werden unterstrichen. Titel und Schlusssatz haben keine Zwischenüberschrift." }
   ],
   zuordnen: [
     { title: "So erkennst du die Teile",

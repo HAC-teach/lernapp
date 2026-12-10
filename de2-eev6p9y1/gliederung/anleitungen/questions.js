@@ -36,9 +36,6 @@ const TOPICS = [
 
 const QUESTIONS = [
   // ---------- I. Der Bauplan einer Spielanleitung ----------
-  { topic: "bauplan", type: "order", q: "In welcher Reihenfolge stehen die Teile einer Spielanleitung?",
-    items: ["Titel", "Anzahl der Spieler", "Material", "Ziel des Spieles", "Regeln", "Schlusssatz"],
-    info: "Titel – Anzahl der Spieler – Material – Ziel des Spieles – Regeln – Schlusssatz. Die Teile stehen immer in dieser Reihenfolge." },
   { topic: "bauplan", type: "order", q: "Die Regeln stehen in drei Absätzen. In welcher Reihenfolge?",
     items: ["Vorbereitung: Was wird vor dem Spiel aufgebaut oder verteilt?", "Spielablauf: Wer beginnt? Was passiert in einem Zug?", "Spielende: Wann ist das Spiel aus?"],
     info: "Zuerst die Vorbereitung, dann der Spielablauf, zum Schluss das Spielende." },
@@ -76,7 +73,7 @@ const QUESTIONS = [
     info: "Zutaten und Zubereitung gehören in ein Rezept. Die Zwischenüberschriften werden unterstrichen." },
   { topic: "bauplan", type: "mc", q: "Eine Spielanleitung hat diese Teile: Titel – Anzahl der Spieler – Material – Regeln – Viel Spaß! Welcher Teil fehlt?",
     options: ["Ziel des Spieles", "Zutaten", "Zubereitung", "Inhaltsverzeichnis"], answer: 0,
-    info: "Nach dem Material kommt das Ziel des Spieles: kurz, wer gewinnt. Erst dann folgen die Regeln." },
+    info: "Es fehlt das Ziel des Spieles: kurz, wer gewinnt." },
 
   // ---------- II. Textteile in den Bauplan legen ----------
   { topic: "zuordnen", type: "bauplan", text: "schiffe", q: "Schiffe versenken: Lege die Textteile an die richtige Stelle im Bauplan.",
