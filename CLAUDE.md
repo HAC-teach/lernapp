@@ -64,4 +64,5 @@ Static learning apps for biology classes (Austrian AHS), hosted on GitHub Pages.
 - Windows, PowerShell 5.1. No Python or Node installed.
 - Git is installed at `C:\Program Files\Git\cmd\git.exe` but may not be on PATH in older shells.
 - Pushing needs a GitHub browser sign-in, so run `git push` in the user's Terminal panel, not in a non-interactive shell.
+- When copying a page to a folder of another depth, fix the `../` count of the `marke.js`/`fortschritt.js` script tags. A server rooted at the repo hides this (extra `../` stop at the root); GitHub Pages serves under `/lernapp/`, so test new pages with a server rooted one folder higher (URL `/Bio-Lernspiel/…`).
 - To test in the browser, serve the folder over HTTP (e.g. a small PowerShell `HttpListener` on localhost); `file://` pages can't load `questions.js` in the preview.
