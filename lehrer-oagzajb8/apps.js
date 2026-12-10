@@ -26,7 +26,8 @@ const FAECHER = [
         { name: "2. Grammatik", path: "grammatik/", spiele: ["verb-aktiv-passiv/", "verb-modus-modalverben/", "faelle/", "praepositionen/"] },
         { name: "3. Rechtschreibung", path: "rechtschreibung/", spiele: ["nomen-grossschreibung/", "doppelkonsonanten-dehnungs-h/", "langes-i-lange-vokale/", "s-schreibung/", "umlaute/"] },
         { name: "4. Satzzeichen", path: "satzzeichen/", spiele: ["satzschlusszeichen/", "direkte-rede/"] },
-        { name: "5. Gliederung", path: "gliederung/", spiele: ["anleitungen/", "rezepte/"] }
+        { name: "5. Gliederung", path: "gliederung/", spiele: ["anleitungen/", "rezepte/"] },
+        { name: "Schularbeit: Crashkurs Rezept und Spielanleitung", path: "schularbeit-rezept-anleitung/" }
       ] }
     ]
   }

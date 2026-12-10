@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light only">
+<title>Crashkurs Lernspiel</title>
+<style>
+  /* Design „Forscherheft“: Karopapier, Textmarker, Klebestreifen, Haftnotizen.
+     Schularbeits-Crashkurs: aufgebaut wie die Gliederung-Lernspiele, aber mit zwei Bauplänen (BAUPLAN in questions.js,
+     Rezept und Spielanleitung), einer „Probe-Schularbeit“ (gemischte Aufgaben aus jedem Thema) und einem „Spickzettel“
+     (alle Lernkarten auf einer Seite). Die Texte stehen in texte.js. */
+  :root {
+    --card: #ffffff; --text: #2f2a22; --ink: #2f2a22; --muted: #7c7466; --border: #d9d1c2; --dash: #b9b0a0;
+    --note: #fff6b8; --grid: #e9eef5;
+    --ok: #3f9a6f; --ok-soft: #e3f4ea; --bad: #d0533f; --bad-soft: #fbe6e1;
+    --c: #e0b100; --ci: #7a5f00; --soft: #fdf6d6; --mid: #ffd96a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #ffffff; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 22px 22px; }
+  .top { background: rgba(255, 255, 255, .94); border-bottom: 1.5px solid var(--ink); padding: 8px 16px; }
+  .top .in { max-width: 820px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .top .info { color: var(--muted); font-size: .9rem; font-weight: 600; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+  .hl { display: inline; padding: 0 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    background: linear-gradient(transparent 55%, var(--mid) 55%); }
+  h1 { font-size: 2rem; font-weight: 800; margin: 0 0 12px; line-height: 1.35; }
+  h2 { font-size: 1.25rem; font-weight: 700; margin: 0 0 16px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .card { position: relative; background: var(--card); border: 1.5px solid var(--ink); padding: 22px 20px 20px; margin-top: 12px;
+    border-radius: 4px 14px 6px 12px / 12px 6px 14px 4px; }
+  .card::before { content: ""; position: absolute; top: -11px; left: 42%; width: 76px; height: 21px; background: var(--mid); opacity: .8; transform: rotate(-3deg); }
+  .thead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .thead h1 { font-size: 1.55rem; margin: 0; }
+  .thead svg { width: 58px; height: 58px; flex: none; color: var(--ci); transform: rotate(8deg); }
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .topic { text-align: left; background: var(--soft); border: 0; border-radius: 2px; padding: 0; display: flex; flex-direction: column;
+    box-shadow: 1px 3px 6px rgba(0, 0, 0, .13); transform: rotate(-1deg); transition: transform .15s, box-shadow .15s; }
+  .topic:nth-child(2n) { transform: rotate(1deg); }
+  .topic:hover { transform: rotate(0) translateY(-2px); box-shadow: 2px 5px 10px rgba(0, 0, 0, .16); }
+  .topic .head { display: flex; gap: 12px; align-items: center; padding: 14px 16px 10px; flex: 1; font-weight: 700; }
+  .topic .head svg { width: 40px; height: 40px; flex: none; color: var(--ci); }
+  .topic small { display: block; color: var(--muted); font-size: .85rem; padding: 8px 16px 12px; border-top: 1.5px dashed rgba(0, 0, 0, .15); }
+  .topic.all { grid-column: 1 / -1; transform: rotate(-.4deg); }
+  /* Probe-Schularbeit und Spickzettel: weißes Blatt mit rotem Rand statt Haftnotiz */
+  .topic.sa { background: #ffffff; border: 1.5px solid var(--ink); border-left: 6px double #c8483b; --ci: #a0352a; }
+  .topic.sa .num { font-size: 1.5rem; }
+  .topic.sa:nth-child(2n) { transform: rotate(.4deg); }  /* Spickzettel */
+  .spick h2 { margin: 0 0 10px; }
+  .spick .karte { border-top: 1.5px dashed var(--border); padding-top: 10px; margin-top: 10px; }
+  .spick .karte:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .spick h3 { font-size: 1.02rem; margin: 0 0 4px; }
+  .spick ul { margin: 0 0 4px; padding-left: 1.2em; }
+  .spick li { margin-bottom: 2px; }
+  .spick li::marker { color: var(--ci); }
+  .spick .tip { margin-top: 8px; }
+  .spick .heft { margin-top: 6px; }
+  /* Ergebnis der Probe-Schularbeit pro Thema */
+  .themen { list-style: none; margin: 16px 0 0; padding: 0; text-align: left; display: grid; gap: 6px; }
+  .themen li { display: flex; justify-content: space-between; gap: 10px; align-items: center; background: var(--t-soft); border-left: 5px solid var(--t); border-radius: 4px; padding: 6px 10px; }
+  .themen li b { white-space: nowrap; }
+  .themen li.gut b { color: var(--ok); } .themen li.ueben b { color: var(--bad); }
+  .num { flex: none; color: var(--ci); font-weight: 800; font-size: 1rem; line-height: 1; min-width: 1.1em; }
+  .btn { background: var(--ci); color: #fff; border: 1.5px solid var(--ink); border-radius: 4px; padding: 10px 20px;
+    font-weight: 700; box-shadow: 2px 2px 0 var(--ink); transform: rotate(-.6deg); }
+  .btn:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn:active:not(:disabled) { transform: translate(1px, 1px) rotate(-.6deg); box-shadow: 1px 1px 0 var(--ink); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.ghost { background: var(--card); color: var(--text); }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; color: var(--muted); font-size: .95rem; }
+  .progress { height: 12px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  .progress div { height: 100%; transition: width .3s;
+    background: repeating-linear-gradient(-45deg, var(--c) 0 6px, var(--mid) 6px 12px); }
+  .q { font-size: 1.2rem; font-weight: 650; margin: 0 0 18px; }
+  .opts { display: grid; gap: 10px; }
+  .opt { text-align: left; background: var(--card); border: 1.5px dashed var(--dash); border-radius: 6px; padding: 12px 14px; }
+  .opt:hover:not(:disabled) { border-color: var(--c); border-style: solid; }
+  .opt.sel { border: 1.5px solid var(--c); background: var(--soft); box-shadow: inset 0 0 0 1px var(--c); }
+  .opt.ok { border: 1.5px solid var(--ok); background: var(--ok-soft); box-shadow: inset 0 0 0 1px var(--ok); }
+  .opt.bad { border: 1.5px solid var(--bad); background: var(--bad-soft); box-shadow: inset 0 0 0 1px var(--bad); }
+  .opt:disabled { cursor: default; }
+  .tf { grid-template-columns: 1fr 1fr; }
+  .tf .opt { text-align: center; font-weight: 600; padding: 18px; }
+  .seq { min-height: 52px; border: 2px dashed var(--dash); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .seq:empty::before { content: "Tippe in der richtigen Reihenfolge an …"; color: var(--muted); padding: 6px; }
+  .chip { background: var(--soft); border: 1.5px solid transparent; border-radius: 6px; padding: 8px 12px; text-align: left; }
+  .chip .n { display: inline-block; min-width: 1.6em; font-weight: 700; color: var(--ci); }
+  .chip.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .chip.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .pool { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pool .opt { padding: 8px 12px; }
+  .pool.col { flex-direction: column; align-items: stretch; }
+  .row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1.5px dashed var(--border); }
+  .row:last-child { border-bottom: 0; }
+  .row b { font-weight: 600; }
+  select { font: inherit; color: var(--text); background: var(--card); border: 1.5px solid var(--dash); border-radius: 6px; padding: 9px 10px; width: 100%; }
+  select:focus { outline: 2px solid var(--soft); border-color: var(--c); }
+  select.ok { border-color: var(--ok); background: var(--ok-soft); }
+  select.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .fix { grid-column: 2; font-size: .9rem; color: var(--ok); }
+  .feedback { margin-top: 18px; border-radius: 6px; padding: 12px 14px; border-left: 4px solid; }
+  .feedback.ok { background: var(--ok-soft); border-color: var(--ok); }
+  .feedback.bad { background: var(--bad-soft); border-color: var(--bad); }
+  .feedback strong { display: block; }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+  .big { display: inline-block; font-size: 3rem; font-weight: 800; margin: 8px 0; padding: 0 6px;
+    background: linear-gradient(transparent 55%, var(--mid) 55%); }
+  .center { text-align: center; }
+  .review { margin-top: 20px; text-align: left; }
+  .review li { margin-bottom: 10px; }
+  .review span { color: var(--muted); display: block; font-size: .92rem; }
+  .streak { font-weight: 700; color: var(--ci); }
+  .back { display: block; width: fit-content; color: var(--muted); text-decoration: none; font-size: .95rem; font-weight: 600; margin-bottom: 12px; }
+  .back:hover { color: var(--text); }
+  .learn ul { margin: 0; padding-left: 1.2em; }
+  .learn li { margin-bottom: 8px; }
+  .learn li::marker { color: var(--ci); }
+  .learn .heft { margin-top: 14px; }
+  .tip { margin-top: 18px; background: var(--note); border-radius: 2px; padding: 12px 14px; box-shadow: 1px 2px 5px rgba(0, 0, 0, .12); transform: rotate(-.5deg); }
+  .dots { display: flex; gap: 6px; justify-content: center; margin-top: 16px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+  .dots i.on { background: var(--c); }
+  .skip { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 0; }
+  footer { color: var(--muted); font-size: .85rem; text-align: center; margin-top: 32px; }
+  .hint { color: var(--muted); font-size: .95rem; margin: -8px 0 12px; }
+  .gaptext { line-height: 2.4; margin: 0; }
+  .gaptext select { width: auto; display: inline-block; padding: 4px 6px; margin: 0 2px; }
+  .fixin { color: var(--ok); font-weight: 600; font-size: .92rem; }
+  .opt.check { display: flex; gap: 10px; align-items: center; }
+  .opt.check::before { content: ""; flex: none; width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 4px; background: var(--card); }
+  .opt.check.sel::before, .opt.check.ok::before { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 3px var(--card); }
+  .opt.check.sel::before { border-color: var(--c); background: var(--c); }
+  .opt.check.bad::before { border-color: var(--bad); background: var(--bad); box-shadow: inset 0 0 0 3px var(--card); }
+  .opt.miss { border: 2px dashed var(--ok); }
+
+  /* Heftseite: ein Text, gegliedert nach dem Bauplan (Titel in der Mitte, Zwischenüberschriften unterstrichen) */
+  .heft { background: #fffdf8; border: 1.5px solid var(--border); border-radius: 6px; padding: 14px 18px 10px; line-height: 1.5;
+    background-image: linear-gradient(transparent calc(100% - 1px), #e4ecf5 1px); background-size: 100% 1.5em; }
+  .heft .h-titel { text-align: center; font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
+  .heft .h-ue { display: block; text-decoration: underline; text-underline-offset: 3px; font-weight: 700; margin-top: 10px; }
+  .heft .h-ue.inl { display: inline; margin-right: 6px; }
+  .heft p { margin: 2px 0 8px; }
+  .heft ul { margin: 2px 0 6px; padding-left: 1.4em; }
+  .heft li { margin: 0; }
+  .h-tag { display: inline-block; font-size: .78rem; font-weight: 600; color: var(--muted); background: #f1ede4; border-radius: 4px; padding: 0 6px; margin: 0 6px 2px 0; line-height: 1.6; }
+  .heft .h-abs { border-left: 3px solid var(--border); padding-left: 10px; margin: 6px 0 8px; }
+  .loesung { margin-top: 14px; }
+  .loesung > b { display: block; margin-bottom: 6px; }
+
+  /* Bauplan: Textteile in die Felder des Bauplans legen */
+  .bau { background-image: none; }
+  .bau u { font-weight: 700; text-underline-offset: 3px; margin-right: 6px; }
+  .slot { display: block; width: 100%; text-align: left; background: var(--card); border: 1.5px dashed var(--dash); border-radius: 6px;
+    padding: 8px 12px; min-height: 42px; margin: 4px 0 8px; }
+  .slot em { color: var(--muted); font-style: normal; font-size: .92rem; }
+  .slot.set { border-style: solid; border-color: var(--border); }
+  .slot.cur { border: 2px solid var(--c); background: var(--soft); }
+  .slot.ok { border: 2px solid var(--ok); background: var(--ok-soft); }
+  .slot.bad { border: 2px solid var(--bad); background: var(--bad-soft); }
+  .slot:disabled { cursor: default; color: inherit; }
+  .slot ul, .wahl ul { margin: 0; padding-left: 1.3em; }
+  .slot .tt, .wahl .tt { font-weight: 800; }
+  .wahl { display: grid; gap: 8px; margin: -2px 0 12px; padding: 10px; background: var(--soft); border-radius: 6px; }
+  .wahl > b { font-size: .92rem; color: var(--ci); }
+  .wahl .opt { padding: 8px 12px; }
+
+  /* Text selbst gliedern: auf die Stelle tippen, an der ein neuer Teil beginnt */
+  .gtext { background: #fffdf8; border: 1.5px solid var(--border); border-radius: 6px; padding: 12px 14px; line-height: 2.1; }
+  .gtext .tt { font-weight: 800; }
+  .gap { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: 26px; height: 26px; margin: 0 4px; padding: 0;
+    border-radius: 50%; border: 1.5px dashed var(--dash); background: var(--card); color: var(--muted); font-weight: 800; font-size: .95rem; line-height: 1; }
+  .gap:hover:not(:disabled) { border-color: var(--c); color: var(--ci); }
+  .gap.cur { border: 2px solid var(--c); background: var(--soft); color: var(--ci); outline: 3px solid var(--mid); }
+  .gap.on { display: flex; flex-wrap: wrap; gap: 0 6px; width: fit-content; max-width: 100%; height: auto; border-radius: 5px; border: 1.5px solid var(--c);
+    background: var(--soft); color: var(--text); padding: 1px 10px; margin: 12px 0 2px; font-weight: 700; text-align: left; line-height: 1.6; }
+  .gap.on.cur { outline: 3px solid var(--mid); }
+  .gap u { text-underline-offset: 3px; }
+  .gap .h-tag { margin: 0; }
+  .gap.ok { border: 2px solid var(--ok); background: var(--ok-soft); }
+  .gap.bad { border: 2px solid var(--bad); background: var(--bad-soft); }
+  .gap.miss { border: 2px dashed var(--ok); background: var(--card); }
+  .gap.miss::before { content: "fehlt:"; color: var(--ok); }
+  .gap small { flex-basis: 100%; font-weight: 600; font-size: .82rem; color: var(--bad); }
+  .gap:disabled { cursor: default; }
+  .palette { position: sticky; bottom: 8px; z-index: 5; margin-top: 12px; background: var(--soft); border: 1.5px solid var(--c); border-radius: 6px;
+    padding: 10px 12px; box-shadow: 0 3px 10px rgba(0, 0, 0, .16); }
+  .palette > b { display: block; margin-bottom: 8px; font-size: .95rem; }
+  .palette .opt { padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 0 6px; align-items: center; }
+  .palette .opt.used { opacity: .5; }
+  .palette .opt.del { border-style: solid; color: var(--bad); font-weight: 600; }
+  .zaehler { color: var(--muted); font-size: .92rem; margin: 8px 0 0; }
+
+  .fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  @media (min-width: 700px) {
+    body { font-size: 18px; }
+    main { padding: 32px 24px 56px; }
+    .card { padding: 28px 28px 24px; }
+    .thead h1 { font-size: 1.9rem; }
+    .thead svg { width: 72px; height: 72px; }
+    .opts:not(.tf) { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr; } .fix { grid-column: 1; } h1 { font-size: 1.6rem; } .top .info { display: none; }
+    .heft { padding: 12px 12px 8px; } .gtext { padding: 10px; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><span data-marke="de"></span><span class="info">2. Klasse</span></div></header>
+<main id="app"></main>
+<script src="../../../marke.js"></script>
+<script src="../../../fortschritt.js?v=5"></script>
+<script src="questions.js"></script>
+<script src="texte.js"></script>
+<script src="lernen.js"></script>
+<script src="bilder.js"></script>
+<script src="animation.js"></script>
+<script>
+const app = document.getElementById("app");
+let state = null;
+const BEST = SPIEL.key + "-best";
+
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function loadBest() { try { return JSON.parse(localStorage.getItem(BEST) || "{}"); } catch { return {}; } }
+function saveBest(id, pct) {
+  try { const b = loadBest(); if (!(b[id] >= pct)) { b[id] = pct; localStorage.setItem(BEST, JSON.stringify(b)); } } catch {}
+}
+
+const FALLBACK = ["#e8a33d", "#3a9e7e", "#3aa0d8", "#2d5fa8", "#7aa83a"];
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (h, w, t) => { const a = rgb(h), b = rgb(w); return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(",")})`; };
+const colorOf = id => { const i = TOPICS.findIndex(t => t.id === id); return i < 0 ? null : TOPICS[i].color || FALLBACK[i % 5]; };
+const themeVars = c => c ? `--c:${c};--ci:${mix(c, "#000000", .38)};--soft:${mix(c, "#ffffff", .84)};--mid:${mix(c, "#ffffff", .55)}` : "";
+function paint(id, cls = "") { app.className = cls; app.style.cssText = themeVars(colorOf(id)); }
+const topicIcon = id => TOPIC_ICONS[id] ? `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOPIC_ICONS[id]}</svg>` : "";
+const topicHead = id => { const t = TOPICS.find(t => t.id === id); return `<div class="thead"><h1><span class="hl">${esc(t.title)}</span></h1>${topicIcon(id)}</div>`; };
+
+// ---------- Bauplan (BAUPLAN[art] in questions.js) und Heftseite ----------
+// TEILE = BAUPLAN[Text.art]. Teil eines Textes: { k, name, h = Zwischenüberschrift (unterstrichen), tag = graues Kärtchen, liste, absaetze, inline }
+const saetze = (p, v) => p.absaetze ? v.flat() : Array.isArray(v) ? v : [v];
+// So sieht ein Teil im Bauplan aus: unterstrichene Überschrift und/oder graues Kärtchen
+const kopf = (p, i = 0) => (p.h && i === 0 ? `<u>${esc(p.h)}</u>` : "") + (p.tag ? `<span class="h-tag">${esc(p.tag)}</span>` : "") + (p.absaetze ? `<span class="h-tag">Absatz ${i + 1}</span>` : "");
+const inhalt = (p, v) => p.liste ? `<ul>${v.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : esc(saetze(p, v).join(" "));
+
+function heft(t) {
+  const TEILE = BAUPLAN[t.art];
+  return `<div class="heft"><div class="h-titel">${esc(t.titel)}</div>${TEILE.map(p => {
+    const v = t[p.k];
+    if (p.inline) return `<p><span class="h-ue inl">${esc(p.h)}</span>${esc(v)}</p>`;
+    const ue = p.h ? `<span class="h-ue">${esc(p.h)}</span>` : "";
+    const tag = p.tag ? `<span class="h-tag">${esc(p.tag)}</span>` : "";
+    if (p.liste) return `${ue}${tag}<ul>${v.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    if (p.absaetze) return `${ue}${v.map(a => `<p>${esc(a.join(" "))}</p>`).join("")}`;
+    if (p.regel) return `${ue}<div class="h-abs">${tag}<br>${esc(saetze(p, v).join(" "))}</div>`;
+    return `${ue}<p>${tag}${tag ? "<br>" : ""}${esc(saetze(p, v).join(" "))}</p>`;
+  }).join("")}</div>`;
+}
+const loesung = t => `<div class="loesung"><b>So ist der Text richtig gegliedert:</b>${heft(t)}</div>`;
+
+function home() {
+  paint(null);
+  const best = loadBest();
+  const tile = (id, badge, title, count, cls = "") =>
+    `<button class="topic ${cls}" data-id="${id}" style="${themeVars(colorOf(id))}"><span class="head">${topicIcon(id) || `<span class="num">${badge}</span>`}${esc(title)}</span>
+      <small>${id === "all" ? "" : `${(LESSONS[id] || []).length} Lernkarten · `}${count} Aufgaben${best[id] != null ? ` · Bestwert ${best[id]} %` : ""}${id === "all" ? "" : FS.starsHtml(FS.stars(best[id]))}</small></button>`;
+  app.innerHTML = `
+    <a class="back" href="../">← ${esc(SPIEL.kapitel || "Alle Kapitel")}</a>
+    <h1><span class="hl">${esc(SPIEL.title)}</span></h1>
+    <p class="sub">${esc(SPIEL.sub)}</p>
+    <div class="grid">
+      <button class="topic sa" data-id="spick"><span class="head"><span class="num">✎</span>Spickzettel: alles auf einen Blick</span>
+        <small>alle Lernkarten auf einer Seite</small></button>
+      <button class="topic sa" data-id="probe"><span class="head"><span class="num">✓</span>Probe-Schularbeit</span>
+        <small>${PROBE_N} gemischte Aufgaben aus allen Themen${best.probe != null ? ` · Bestwert ${best.probe} %` : ""}</small></button>
+      ${TOPICS.map((t, n) => tile(t.id, n + 1, t.title, QUESTIONS.filter(q => q.topic === t.id).length)).join("")}
+      ${tile("all", "Mix", "Alle Aufgaben gemischt", QUESTIONS.length, "all")}
+    </div>
+    <footer>Tipp: Lies zuerst den Spickzettel, übe dann die Themen und mach zum Schluss die Probe-Schularbeit.</footer>`;
+  FS.home(app, TOPICS.map(t => ({ id: t.id, label: t.title, stars: FS.stars(best[t.id]) }))); // Probe-Schularbeit und Mix ohne Sterne
+  app.querySelectorAll(".topic").forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    id === "all" || id === "probe" ? start(id) : id === "spick" ? spick() : learn(id, 0);
+  });
+}
+
+// Probe-Schularbeit: aus jedem Thema SPIEL.probe zufällige Aufgaben
+const PROBE_N = TOPICS.reduce((s, t) => s + Math.min(SPIEL.probe, QUESTIONS.filter(q => q.topic === t.id).length), 0);
+const probeList = () => shuffle(TOPICS.flatMap(t => shuffle(QUESTIONS.filter(q => q.topic === t.id)).slice(0, SPIEL.probe)));
+
+// Spickzettel: alle Lernkarten aller Themen auf einer Seite
+function spick() {
+  paint(null);
+  app.innerHTML = `
+    <div class="bar"><button class="btn ghost" id="quit" style="padding:6px 12px">← Themen</button><span>Spickzettel</span></div>
+    <h1><span class="hl">Alles auf einen Blick</span></h1>
+    ${TOPICS.map(t => `<div class="card spick" style="${themeVars(colorOf(t.id))}">
+      <div class="thead"><h2><span class="hl">${esc(t.title)}</span></h2>${topicIcon(t.id)}</div>
+      ${(LESSONS[t.id] || []).map(c => `<div class="karte"><h3>${esc(c.title)}</h3>
+        ${c.points ? `<ul>${c.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+        ${c.beispiel ? heft(TEXTE[c.beispiel]) : ""}
+        ${c.tip ? `<div class="tip"><b>Tipp:</b> ${esc(c.tip)}</div>` : ""}</div>`).join("")}
+      <div class="actions"><button class="btn" data-id="${t.id}">Thema üben →</button></div>
+    </div>`).join("")}
+    <div class="actions" style="justify-content:center"><button class="btn" id="probe">Probe-Schularbeit starten</button></div>`;
+  document.getElementById("quit").onclick = home;
+  document.getElementById("probe").onclick = () => start("probe");
+  app.querySelectorAll(".spick .btn").forEach(b => b.onclick = () => learn(b.dataset.id, 0));
+  window.scrollTo(0, 0);
+}
+
+function learn(id, i) {
+  const cards = LESSONS[id] || [];
+  if (!cards.length) return start(id);
+  const c = cards[i], last = i === cards.length - 1;
+  paint(id);
+  app.innerHTML = `
+    ${topicHead(id)}
+    <div class="bar"><button class="btn ghost" id="quit" style="padding:6px 12px">← Themen</button>
+      <span>Karte ${i + 1} / ${cards.length}</span></div>
+    <div class="card learn">
+      <h2>${esc(c.title)}</h2>
+      ${c.points ? `<ul>${c.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+      ${c.beispiel ? heft(TEXTE[c.beispiel]) : ""}
+      ${c.tip ? `<div class="tip"><b>Tipp:</b> ${esc(c.tip)}</div>` : ""}
+      <div class="dots">${cards.map((_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("")}</div>
+      <div class="actions">
+        ${i > 0 ? `<button class="btn ghost" id="prev">← Zurück</button>` : ""}
+        <button class="btn" id="next">${last ? "Quiz starten" : "Weiter →"}</button>
+      </div>
+    </div>
+    ${last ? "" : `<p class="center"><button class="skip" id="toquiz">Direkt zum Quiz</button></p>`}`;
+  document.getElementById("quit").onclick = home;
+  document.getElementById("next").onclick = () => last ? start(id) : learn(id, i + 1);
+  if (i > 0) document.getElementById("prev").onclick = () => learn(id, i - 1);
+  if (!last) document.getElementById("toquiz").onclick = () => start(id);
+  window.scrollTo(0, 0);
+}
+
+function start(id) {
+  const list = id === "probe" ? probeList() : shuffle(id === "all" ? QUESTIONS : QUESTIONS.filter(q => q.topic === id));
+  state = { id, list, i: 0, score: 0, streak: 0, wrong: [], res: [] };
+  render();
+}
+
+function render() {
+  const q = state.list[state.i];
+  const n = state.list.length;
+  state.answered = false;
+  state.pick = null;
+  paint(q.topic);
+  app.innerHTML = `
+    ${topicHead(q.topic)}
+    <div class="bar"><button class="btn ghost" id="quit" style="padding:6px 12px">← Themen</button>
+      <span>Aufgabe ${state.i + 1} / ${n}</span>
+      <span>${state.score} Punkte${state.streak >= 3 ? ` · <span class="streak">${state.streak} in Folge</span>` : ""}</span></div>
+    <div class="progress"><div style="width:${state.i / n * 100}%"></div></div>
+    <div class="card">
+      <p class="q">${esc(q.q)}</p>
+      <div id="body"></div>
+      <div id="fb"></div>
+      <div class="actions"><button class="btn" id="go" disabled>Prüfen</button></div>
+    </div>`;
+  document.getElementById("quit").onclick = home;
+  const go = document.getElementById("go");
+  go.onclick = () => state.answered ? next() : check();
+  ({ mc: renderMC, tf: renderTF, order: renderOrder, match: renderMatch, multi: renderMulti, gap: renderGap, bauplan: renderBauplan, gliedern: renderGliedern })[q.type](q, document.getElementById("body"), go);
+  window.scrollTo(0, 0);
+}
+
+// Bauplan: Die Textteile eines Textes (TEXTE[q.text]) liegen durcheinander. Die Kinder tippen ein Feld im Bauplan an
+// und wählen darunter den passenden Textteil. Absaetze der Zubereitung sind eigene Felder (Absatz 1, 2, 3 …).
+function renderBauplan(q, el, go) {
+  const t = TEXTE[q.text], TEILE = BAUPLAN[t.art];
+  const felder = [{ kopf: `<span class="h-tag">Titel</span>`, html: `<span class="tt">${esc(t.titel)}</span>` }];
+  TEILE.forEach(p => {
+    const v = t[p.k];
+    if (p.absaetze) v.forEach((a, i) => felder.push({ kopf: kopf(p, i), html: esc(a.join(" ")) }));
+    else felder.push({ kopf: kopf(p), html: inhalt(p, v) });
+  });
+  let karten = shuffle(felder.map((_, i) => i));
+  while (karten.every((x, i) => x === i)) karten = shuffle(karten);
+  const platz = felder.map(() => null); // platz[Feld] = Kärtchen (Index des Feldes, in das es gehört)
+  let cur = 0, graded = false;
+  const draw = () => {
+    const frei = karten.filter(k => !platz.includes(k));
+    el.innerHTML = `
+      <p class="hint">Tippe auf ein Feld im Bauplan und wähle den Textteil, der dorthin gehört. Ein falsches Kärtchen kannst du antippen und neu wählen.</p>
+      <div class="heft bau">${felder.map((f, i) => {
+        const cls = graded ? (platz[i] === i ? " ok" : " bad") : (platz[i] != null ? " set" : "") + (cur === i ? " cur" : "");
+        return `<div>${f.kopf}</div>
+        <button class="slot${cls}" data-i="${i}" ${graded ? "disabled" : ""}>${platz[i] != null ? felder[platz[i]].html : `<em>${cur === i ? "Wähle unten einen Textteil …" : "hier antippen"}</em>`}</button>
+        ${!graded && cur === i && frei.length ? `<div class="wahl"><b>Was gehört hierher?</b>${frei.map(k => `<button class="opt" data-k="${k}">${felder[k].html}</button>`).join("")}</div>` : ""}`;
+      }).join("")}</div>`;
+    if (graded) return;
+    el.querySelectorAll(".slot").forEach(b => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (platz[i] != null) { platz[i] = null; cur = i; } else cur = cur === i ? null : i;
+      draw();
+    });
+    el.querySelectorAll(".wahl .opt").forEach(b => b.onclick = () => {
+      platz[cur] = +b.dataset.k;
+      const nachher = platz.findIndex((p, i) => p == null && i > cur);
+      cur = nachher >= 0 ? nachher : platz.findIndex(p => p == null);
+      if (cur < 0) cur = null;
+      draw();
+      const ziel = el.querySelector(".slot.cur");
+      if (ziel) ziel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    go.disabled = platz.some(p => p == null);
+  };
+  draw();
+  state.grade = () => {
+    graded = true; draw();
+    return { ok: platz.every((p, i) => p === i), correct: `${t.titel}: ${["Titel"].concat(TEILE.map(p => p.name)).join(" – ")}`, extra: loesung(t) };
+  };
+}
+
+// Text selbst gliedern: Der Text steht ohne Überschriften und Absaetze da. Zwischen je zwei Textstücken
+// (Titel, Listenpunkt oder Satz) ist ein ＋. Die Kinder tippen dort, wo ein neuer Teil beginnt, und wählen den Teil.
+function renderGliedern(q, el, go) {
+  const t = TEXTE[q.text], TEILE = BAUPLAN[t.art];
+  const stuecke = [t.titel], soll = []; // soll[Lücke] = Index des Teils, der nach dieser Lücke beginnt (sonst -1)
+  TEILE.forEach((p, k) => saetze(p, t[p.k]).forEach((s, j) => { soll.push(j === 0 ? k : -1); stuecke.push(s); }));
+  const gesetzt = {}; // Lücke → Index des Teils
+  let cur = null, graded = false;
+  const teilKopf = k => { const p = TEILE[k]; return (p.h ? `<u>${esc(p.h)}</u>` : "") + (p.tag ? `<span class="h-tag">${esc(p.tag)}</span>` : ""); };
+  const draw = () => {
+    const luecke = i => {
+      const k = gesetzt[i], e = soll[i];
+      if (graded) {
+        if (k != null) return `<button class="gap on ${k === e ? "ok" : "bad"}" disabled>${teilKopf(k)}${k === e ? "" : `<small>${e >= 0 ? `Richtig: ${esc(TEILE[e].name)}` : "Hier beginnt kein neuer Teil."}</small>`}</button>`;
+        return e >= 0 ? `<button class="gap on miss" disabled>${teilKopf(e)}</button>` : "";
+      }
+      return k != null ? `<button class="gap on${cur === i ? " cur" : ""}" data-i="${i}">${teilKopf(k)}</button>`
+        : `<button class="gap${cur === i ? " cur" : ""}" data-i="${i}" aria-label="Hier beginnt ein neuer Teil">+</button>`;
+    };
+    const n = Object.keys(gesetzt).length;
+    el.innerHTML = `
+      <p class="hint">Tippe auf das ＋ an der Stelle, an der ein neuer Teil beginnt, und wähle den passenden Teil. Setze alle ${TEILE.length} Teile.</p>
+      <div class="gtext">${stuecke.map((s, i) => (i ? luecke(i - 1) : "") + `<span${i === 0 ? ' class="tt"' : ""}>${esc(s)}</span>`).join(" ")}</div>
+      ${graded ? "" : `<p class="zaehler">${n} von ${TEILE.length} Teilen gesetzt</p>`}
+      ${!graded && cur != null ? `<div class="palette"><b>Was beginnt hier?</b><div class="pool">${TEILE.map((p, k) => {
+        const benutzt = Object.values(gesetzt).includes(k) && gesetzt[cur] !== k;
+        return `<button class="opt${gesetzt[cur] === k ? " sel" : ""}${benutzt ? " used" : ""}" data-k="${k}">${teilKopf(k)}</button>`;
+      }).join("")}${gesetzt[cur] != null ? `<button class="opt del" data-k="-1">✕ Kein neuer Teil</button>` : ""}</div></div>` : ""}`;
+    if (graded) return;
+    el.querySelectorAll(".gap").forEach(b => b.onclick = () => { cur = cur === +b.dataset.i ? null : +b.dataset.i; draw(); });
+    el.querySelectorAll(".palette .opt").forEach(b => b.onclick = () => {
+      const k = +b.dataset.k;
+      if (k < 0) delete gesetzt[cur];
+      else { for (const i in gesetzt) if (gesetzt[i] === k) delete gesetzt[i]; gesetzt[cur] = k; } // jeder Teil nur einmal
+      cur = null; draw();
+    });
+    go.disabled = n < TEILE.length;
+  };
+  draw();
+  state.grade = () => {
+    graded = true; cur = null; draw();
+    const ok = soll.every((e, i) => (gesetzt[i] ?? -1) === e);
+    const correct = TEILE.map((p, k) => `${p.name} ab „${stuecke[soll.indexOf(k) + 1]}“`).join(" · ");
+    return { ok, correct, extra: loesung(t) };
+  };
+}
+
+// Lückentext: {Wort} im Text wird zu einer Auswahlliste
+function renderGap(q, el, go) {
+  const parts = q.text.split(/\{([^}]+)\}/);
+  const gaps = parts.filter((_, i) => i % 2);
+  const choices = shuffle([...new Set(gaps.concat(q.extra || []))]);
+  el.innerHTML = `<p class="hint">Wähle für jede Lücke das passende Wort.</p><p class="gaptext">${parts.map((p, i) => i % 2
+    ? `<select><option value="">…</option>${choices.map(c => `<option>${esc(c)}</option>`).join("")}</select>`
+    : esc(p)).join("")}</p>`;
+  const sels = [...el.querySelectorAll("select")];
+  sels.forEach(s => s.onchange = () => { go.disabled = sels.some(x => !x.value); });
+  state.grade = () => {
+    let ok = true;
+    sels.forEach((s, i) => {
+      s.disabled = true;
+      const right = s.value === gaps[i];
+      s.classList.add(right ? "ok" : "bad");
+      if (!right) { ok = false; s.insertAdjacentHTML("afterend", ` <span class="fixin">(${esc(gaps[i])})</span>`); }
+    });
+    return { ok, correct: parts.join("") };
+  };
+}
+
+function renderMulti(q, el, go) {
+  const order = shuffle(q.options.map((_, i) => i));
+  const sel = new Set();
+  el.innerHTML = `<p class="hint">Mehrere Antworten sind richtig.</p>
+    <div class="opts">${order.map(i => `<button class="opt check" data-i="${i}">${esc(q.options[i])}</button>`).join("")}</div>`;
+  el.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    sel.has(i) ? sel.delete(i) : sel.add(i);
+    b.classList.toggle("sel", sel.has(i));
+    go.disabled = sel.size === 0;
+  });
+  state.grade = () => {
+    const ok = sel.size === q.answers.length && q.answers.every(a => sel.has(a));
+    el.querySelectorAll(".opt").forEach(b => {
+      const i = +b.dataset.i, right = q.answers.includes(i);
+      b.disabled = true; b.classList.remove("sel");
+      if (right) b.classList.add(sel.has(i) ? "ok" : "miss");
+      else if (sel.has(i)) b.classList.add("bad");
+    });
+    return { ok, correct: q.answers.map(i => q.options[i]).join(", ") };
+  };
+}
+
+function renderMC(q, el, go) {
+  const order = shuffle(q.options.map((_, i) => i));
+  el.innerHTML = `<div class="opts">${order.map(i => `<button class="opt" data-i="${i}">${esc(q.options[i])}</button>`).join("")}</div>`;
+  el.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    el.querySelectorAll(".opt").forEach(x => x.classList.remove("sel"));
+    b.classList.add("sel"); state.pick = +b.dataset.i; go.disabled = false;
+  });
+  state.grade = () => {
+    const ok = state.pick === q.answer;
+    el.querySelectorAll(".opt").forEach(b => {
+      b.disabled = true;
+      if (+b.dataset.i === q.answer) b.classList.add("ok");
+      else if (b.classList.contains("sel")) b.classList.add("bad");
+    });
+    return { ok, correct: q.options[q.answer] };
+  };
+}
+
+function renderTF(q, el, go) {
+  el.innerHTML = `<div class="opts tf"><button class="opt" data-v="1">Richtig</button><button class="opt" data-v="0">Falsch</button></div>`;
+  el.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    el.querySelectorAll(".opt").forEach(x => x.classList.remove("sel"));
+    b.classList.add("sel"); state.pick = b.dataset.v === "1"; go.disabled = false;
+  });
+  state.grade = () => {
+    const ok = state.pick === q.answer;
+    el.querySelectorAll(".opt").forEach(b => {
+      b.disabled = true;
+      if ((b.dataset.v === "1") === q.answer) b.classList.add("ok");
+      else if (b.classList.contains("sel")) b.classList.add("bad");
+    });
+    return { ok, correct: q.answer ? "Richtig" : "Falsch" };
+  };
+}
+
+function renderOrder(q, el, go) {
+  let pool = shuffle(q.items);
+  while (pool.length > 1 && pool.every((x, i) => x === q.items[i])) pool = shuffle(q.items);
+  const seq = [];
+  const draw = () => {
+    el.innerHTML = `
+      <div class="seq">${seq.map((s, i) => `<button class="chip" data-i="${i}"><span class="n">${i + 1}.</span>${esc(s)}</button>`).join("")}</div>
+      <div class="pool${q.items.some(s => s.length > 45) ? " col" : ""}">${pool.map((s, i) => `<button class="opt" data-i="${i}">${esc(s)}</button>`).join("")}</div>`;
+    el.querySelectorAll(".pool .opt").forEach(b => b.onclick = () => { seq.push(pool.splice(+b.dataset.i, 1)[0]); draw(); });
+    el.querySelectorAll(".seq .chip").forEach(b => b.onclick = () => { pool.push(seq.splice(+b.dataset.i, 1)[0]); draw(); });
+    go.disabled = pool.length > 0;
+  };
+  draw();
+  state.grade = () => {
+    const ok = seq.every((s, i) => s === q.items[i]);
+    el.querySelectorAll(".seq .chip").forEach((b, i) => { b.disabled = true; b.classList.add(seq[i] === q.items[i] ? "ok" : "bad"); });
+    return { ok, correct: q.items.join(" → ") };
+  };
+}
+
+function renderMatch(q, el, go) {
+  const answers = shuffle([...new Set(q.pairs.map(p => p[1]))]);
+  const rows = shuffle(q.pairs);
+  el.innerHTML = rows.map((p, i) => `
+    <div class="row"><b>${esc(p[0])}</b>
+      <select data-i="${i}"><option value="">– wählen –</option>${answers.map(a => `<option>${esc(a)}</option>`).join("")}</select></div>`).join("");
+  const sels = [...el.querySelectorAll("select")];
+  sels.forEach(s => s.onchange = () => { go.disabled = sels.some(x => !x.value); });
+  state.grade = () => {
+    let ok = true;
+    sels.forEach((s, i) => {
+      s.disabled = true;
+      const right = s.value === rows[i][1];
+      s.classList.add(right ? "ok" : "bad");
+      if (!right) { ok = false; s.parentElement.insertAdjacentHTML("beforeend", `<span class="fix">Richtig: ${esc(rows[i][1])}</span>`); }
+    });
+    return { ok, correct: q.pairs.map(p => `${p[0]} – ${p[1]}`).join("; ") };
+  };
+}
+
+function check() {
+  const q = state.list[state.i];
+  const { ok, correct, extra } = state.grade();
+  state.answered = true;
+  if (ok) { state.score++; state.streak++; } else { state.streak = 0; state.wrong.push({ q, correct }); }
+  state.res.push({ topic: q.topic, ok });
+  const praise = ["Super!", "Richtig!", "Genau!", "Sehr gut!", "Toll!"];
+  document.getElementById("fb").innerHTML = `
+    <div class="feedback ${ok ? "ok" : "bad"}"><strong>${ok ? praise[Math.floor(Math.random() * praise.length)] : "Leider nicht ganz."}</strong>${esc(q.info || "")}</div>${extra || ""}`;
+  const go = document.getElementById("go");
+  go.textContent = state.i + 1 < state.list.length ? "Weiter →" : "Ergebnis anzeigen";
+  go.disabled = false;
+  document.getElementById("fb").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function next() {
+  state.i++;
+  if (state.i < state.list.length) render(); else result();
+}
+
+function result() {
+  const n = state.list.length, pct = Math.round(state.score / n * 100);
+  const gemischt = state.id === "all" || state.id === "probe"; // ohne Sterne
+  const oldStars = FS.stars(loadBest()[state.id]), stars = FS.stars(pct);
+  saveBest(state.id, pct);
+  const label = state.id === "all" ? "Alle Aufgaben gemischt" : state.id === "probe" ? "Probe-Schularbeit" : TOPICS.find(t => t.id === state.id).title;
+  FS.log({ unit: state.id, label, result: `${state.score} von ${n} richtig (${pct} %)`, stars: gemischt ? null : stars });
+  paint(gemischt ? null : state.id);
+  const msg = pct === 100 ? SPIEL.lob : pct >= 80 ? "Sehr gut gemacht!" : pct >= 50 ? "Gut! Mit etwas Übung schaffst du noch mehr." : "Wiederhole die Themen noch einmal – du schaffst das!";
+  // gemischte Runden: Ergebnis pro Thema, damit man sieht, was man noch üben sollte
+  const proThema = gemischt ? `<ul class="themen">${TOPICS.map(t => {
+    const r = state.res.filter(x => x.topic === t.id), g = r.filter(x => x.ok).length;
+    if (!r.length) return "";
+    const c = colorOf(t.id);
+    return `<li class="${g === r.length ? "gut" : "ueben"}" style="--t:${c};--t-soft:${mix(c, "#ffffff", .86)}"><span>${esc(t.title)}</span>
+      <b>${g} / ${r.length} ${g === r.length ? "✓" : "· noch üben"}</b></li>`;
+  }).join("")}</ul>` : "";
+  app.innerHTML = `
+    <div class="card center">
+      <h2>${state.id === "probe" ? "Ergebnis der Probe-Schularbeit" : "Ergebnis"}</h2>
+      <div class="big">${state.score} / ${n}</div>
+      <p>${pct} % · ${msg}</p>
+      ${gemischt ? proThema : FS.resultHtml(stars, oldStars)}
+      ${state.wrong.length ? `<div class="review"><b>Das solltest du wiederholen:</b><ul>${state.wrong.map(w =>
+        `<li>${esc(w.q.q)}<span>Richtig: ${esc(w.correct)}</span></li>`).join("")}</ul></div>` : ""}
+      <div class="actions" style="justify-content:center">
+        <button class="btn ghost" id="home">Themen</button>
+        ${LESSONS[state.id] ? `<button class="btn ghost" id="relearn">Lernkarten</button>` : ""}
+        <button class="btn" id="again">Nochmal spielen</button>
+      </div>
+    </div>`;
+  document.getElementById("home").onclick = home;
+  document.getElementById("again").onclick = () => start(state.id);
+  const relearn = document.getElementById("relearn");
+  if (relearn) relearn.onclick = () => learn(state.id, 0);
+  window.scrollTo(0, 0);
+  fxEnd(pct === 100 ? "perfect" : "done", state.id);
+}
+
+document.title = `${SPIEL.title} Lernspiel`;
+home();
+</script>
+</body>
+</html>
