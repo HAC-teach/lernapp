@@ -1,5 +1,5 @@
 // ---------- Animationen am Ende (ohne Ton), passend zum Thema ----------
-// fxEnd(art, thema): art = "done" (Quiz fertig) oder "perfect" (alles richtig), thema = TOPICS-id, "probe" oder "all"
+// fxEnd(art, thema): art = "done" (Quiz fertig) oder "perfect" (alles richtig), thema = TOPICS-id, "check" oder "all"
 // „Schularbeits-Wirbel“ (wie der „Wörterwirbel“ der Grammatik-Lernspiele): Wörter aus dem Thema steigen auf /
 // ein Stempel landet in der Mitte, die Wörter kreisen um ihn und fliegen dann in alle Richtungen davon.
 const NS = "http://www.w3.org/2000/svg";
@@ -12,12 +12,13 @@ const FX_WOERTER = {
   gliedern: ["Titel", "Zutaten:", "Material:", "Regeln:", "Absatz", "Schlusssatz"],
   formen: ["man schneidet", "schneiden", "wird geschnitten", "Schneide!", "eine Form"],
   imperativ: ["Würfle!", "Nimm!", "Lies!", "Mischt!", "Gib!", "Zieh!"],
+  manform: ["man nimmt", "man rührt", "man liest", "man legt", "man mischt"],
   passiv: ["wird gerührt", "wird gebacken", "werden geschält", "wird gekocht", "werden gemischt"],
   praep: ["in die Schüssel", "auf den Herd", "nach 10 Minuten", "mit dem Löffel", "ins Wasser"]
 };
-FX_WOERTER.all = FX_WOERTER.probe = [].concat(...Object.values(FX_WOERTER));
-const FX_STEMPEL = { rezept: "Guten Appetit!", anleitung: "Gewonnen!", gliedern: "Gut gegliedert!", formen: "In Form!", imperativ: "Weiter so!",
-  passiv: "Du wirst gefeiert!", praep: "Auf den Punkt!", probe: "Bereit für die SA!", all: "Bereit für die SA!" };
+FX_WOERTER.all = FX_WOERTER.check = [].concat(...Object.values(FX_WOERTER));
+const FX_STEMPEL = { rezept: "Guten Appetit!", anleitung: "Gewonnen!", gliedern: "Gut gegliedert!", formen: "In Form!", imperativ: "Weiter so!", manform: "Man kann's!",
+  passiv: "Du wirst gefeiert!", praep: "Auf den Punkt!", check: "Check bestanden!", all: "Bereit für die SA!" };
 function fxLayer(ms) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
   document.querySelectorAll(".fx").forEach(e => e.remove());

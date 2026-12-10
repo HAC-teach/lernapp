@@ -121,6 +121,23 @@ const LESSONS = {
         "Stamm auf -t oder -d: du wartest → Warte!"
       ] }
   ],
+  manform: [
+    { title: "Die man-Form",
+      points: [
+        "„man“ = jeder, der die Anleitung liest",
+        "man + Verb wie bei er/sie/es: man nimmt, man liest",
+        "Satz endet mit Punkt",
+        "man – klein, ein n (am Satzanfang groß)"
+      ],
+      tip: "Nicht verwechseln: der Mann = eine männliche Person." },
+    { title: "In die man-Form umformen",
+      points: [
+        "Imperativ: Schäle den Apfel! → Man schält den Apfel.",
+        "Passiv: Der Apfel wird geschält. → Man schält den Apfel.",
+        "trennbare Verben: Man rührt den Teig um.",
+        "nach Zuerst, Dann, Danach: Dann schält man …"
+      ] }
+  ],
   passiv: [
     { title: "Das Vorgangspassiv",
       points: [

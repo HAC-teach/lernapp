@@ -6,7 +6,8 @@
 //   bauplan  – text = Schlüssel in TEXTE: die Textteile liegen gemischt da und kommen in die Felder des Bauplans
 //   gliedern – text = Schlüssel in TEXTE: der Text steht ohne Überschriften da, die Kinder tippen dort, wo ein neuer Teil beginnt
 // "info" wird nach dem Beantworten als Erklärung angezeigt. Keine Millionenshow.
-// Die „Probe-Schularbeit“ nimmt SPIEL.probe zufällige Aufgaben aus jedem Thema.
+// Der „Große Check“ nimmt SPIEL.check zufällige Aufgaben aus jedem Thema.
+// Keine Sterne: Jedes Thema und der Große Check ab 80 % = geschafft; alles geschafft = Abschluss-Stempel (SPIEL.stempel, siehe FS.kursHome).
 
 const SPIEL = {
   title: "Crashkurs: Rezept und Spielanleitung",
@@ -14,7 +15,8 @@ const SPIEL = {
   kapitel: "Alle Kapitel",
   sub: "Das Wichtigste für die Schularbeit: wie Rezepte und Spielanleitungen aufgebaut sind und welche Grammatik du dafür brauchst.",
   lob: "Perfekt! Du bist bereit für die Schularbeit!",
-  probe: 2
+  check: 2,
+  stempel: { oben: "Crashkurs", unten: "Rezept · Spielanleitung", farbe: "#c8372d" }
 };
 
 // Bauplan nach dem Arbeitsblatt, je nach Textsorte (TEXTE[…].art):
@@ -44,8 +46,9 @@ const TOPICS = [
   { id: "gliedern", title: "III. Texte gliedern", color: "#2f8f83" },
   { id: "formen", title: "IV. Vier Formen für Anweisungen", color: "#7a62b8" },
   { id: "imperativ", title: "V. Der Imperativ", color: "#3a86b0" },
-  { id: "passiv", title: "VI. Das Vorgangspassiv", color: "#5f9a3a" },
-  { id: "praep", title: "VII. Präpositionen", color: "#b8860b" }
+  { id: "manform", title: "VI. Die man-Form", color: "#b0417e" },
+  { id: "passiv", title: "VII. Das Vorgangspassiv", color: "#5f9a3a" },
+  { id: "praep", title: "VIII. Präpositionen", color: "#b8860b" }
 ];
 
 const QUESTIONS = [
@@ -210,7 +213,41 @@ const QUESTIONS = [
     options: ["Sammle die Karten ein!", "Sammelst die Karten ein!", "Gesammelt die Karten ein!", "Du sammle die Karten ein!"], answer: 0,
     info: "Verben auf -eln: sammeln → Sammle! (so auch: würfeln → Würfle!)" },
 
-  // ---------- VI. Das Vorgangspassiv ----------
+  // ---------- VI. Die man-Form ----------
+  { topic: "manform", type: "mc", q: "Wer ist mit „man“ in einer Anleitung gemeint?",
+    options: ["jeder, der die Anleitung liest", "nur ein Mann", "nur der Spielleiter", "nur ich selbst"], answer: 0,
+    info: "„man“ steht für irgendeine Person – also für jeden, der die Anleitung benutzt." },
+  { topic: "manform", type: "mc", q: "„Leg die Butter in die Pfanne!“ – Wie heißt der Satz in der man-Form?",
+    options: ["Man legt die Butter in die Pfanne.", "Man lege die Butter in die Pfanne.", "Man legen die Butter in die Pfanne.", "Die Butter wird in die Pfanne gelegt."], answer: 0,
+    info: "man + Verb wie bei er/sie/es: er legt → man legt. Aus dem Rufzeichen wird ein Punkt." },
+  { topic: "manform", type: "mc", q: "„Das Gemüse wird gewaschen.“ – Wie heißt der Satz in der man-Form?",
+    options: ["Man wäscht das Gemüse.", "Man wascht das Gemüse.", "Man waschen das Gemüse.", "Man gewaschen das Gemüse."], answer: 0,
+    info: "Aus dem Passiv „wird gewaschen“ wird „man wäscht“ – mit ä wie bei er wäscht." },
+  { topic: "manform", type: "match", q: "Bilde die man-Form.",
+    pairs: [
+      ["nehmen", "man nimmt"],
+      ["lesen", "man liest"],
+      ["schlagen", "man schlägt"],
+      ["warten", "man wartet"]
+    ],
+    info: "Das Verb steht wie bei er/sie/es: er nimmt, er liest, er schlägt, er wartet." },
+  { topic: "manform", type: "mc", q: "Welche Wortstellung ist richtig?",
+    options: ["Dann zieht man eine Karte.", "Dann man zieht eine Karte.", "Man dann zieht eine Karte.", "Dann zieht eine Karte man."], answer: 0,
+    info: "Nach „Zuerst“, „Dann“ oder „Danach“ kommt zuerst das Verb, dann „man“." },
+  { topic: "manform", type: "tf", q: "Ein Satz in der man-Form endet mit einem Punkt, nicht mit einem Rufzeichen.", answer: true,
+    info: "Die man-Form ist ein Aussagesatz. Das Rufzeichen gehört zum Imperativ." },
+  { topic: "manform", type: "gap", q: "„man“ oder „Mann“? Setze richtig ein.",
+    text: "{Man} braucht zwei Spieler. Der {Mann} mit dem Würfel beginnt. Danach würfelt {man} reihum.",
+    info: "man = irgendwer (am Satzanfang groß: Man). der Mann = eine männliche Person." },
+  { topic: "manform", type: "mc", q: "„Schenk den Tee ein!“ – Wie heißt der Satz in der man-Form?",
+    options: ["Man schenkt den Tee ein.", "Man einschenkt den Tee.", "Man schenkt ein den Tee.", "Man einschenken den Tee."], answer: 0,
+    info: "einschenken ist trennbar: Die Vorsilbe „ein“ steht am Satzende." },
+  { topic: "manform", type: "gap", q: "Schreib die Spielanleitung in der man-Form.",
+    text: "Zuerst {verteilt} man die Karten. Dann {nimmt} man eine Karte vom Stapel. Danach {legt} man eine Karte ab.",
+    extra: ["verteile", "nehmen", "leg"],
+    info: "man verteilt, man nimmt, man legt – immer wie bei er/sie/es." },
+
+  // ---------- VII. Das Vorgangspassiv ----------
   { topic: "passiv", type: "mc", q: "Wie bildet man das Vorgangspassiv?",
     options: ["werden + Partizip II", "haben + Infinitiv", "sein + Infinitiv", "werden + Infinitiv"], answer: 0,
     info: "werden + Partizip II: Der Teig wird geknetet. (werden + Infinitiv ist das Futur.)" },
@@ -245,7 +282,7 @@ const QUESTIONS = [
     options: ["Wichtig ist, was gemacht wird – nicht, wer es macht.", "Weil man damit von früher erzählt.", "Weil es Gefühle zeigt.", "Weil man damit Fragen stellt."], answer: 0,
     info: "Im Rezept zählt die Handlung: Die Zwiebel wird geschnitten. Wer schneidet, ist egal." },
 
-  // ---------- VII. Präpositionen ----------
+  // ---------- VIII. Präpositionen ----------
   { topic: "praep", type: "gap", q: "Setze die passenden Präpositionen ein.",
     text: "Zuerst wird das Mehl {in die} Schüssel gegeben. {Nach} fünf Minuten wird der Topf {vom} Herd genommen. Dann wird der Kuchen {mit} Staubzucker bestreut.",
     extra: ["auf der", "seit"],

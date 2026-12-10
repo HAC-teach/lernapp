@@ -9,7 +9,7 @@
 <style>
   /* Design „Forscherheft“: Karopapier, Textmarker, Klebestreifen, Haftnotizen.
      Schularbeits-Crashkurs: aufgebaut wie die Gliederung-Lernspiele, aber mit zwei Bauplänen (BAUPLAN in questions.js,
-     Rezept und Spielanleitung), einer „Probe-Schularbeit“ (gemischte Aufgaben aus jedem Thema) und einem „Spickzettel“
+     Rezept und Spielanleitung), einem „Großen Check“ (gemischte Aufgaben aus jedem Thema; Kurs-Modus aus fortschritt.js: keine Sterne, Abschluss-Stempel) und einem „Spickzettel“
      (alle Lernkarten auf einer Seite). Die Texte stehen in texte.js. */
   :root {
     --card: #ffffff; --text: #2f2a22; --ink: #2f2a22; --muted: #7c7466; --border: #d9d1c2; --dash: #b9b0a0;
@@ -46,9 +46,11 @@
   .topic .head svg { width: 40px; height: 40px; flex: none; color: var(--ci); }
   .topic small { display: block; color: var(--muted); font-size: .85rem; padding: 8px 16px 12px; border-top: 1.5px dashed rgba(0, 0, 0, .15); }
   .topic.all { grid-column: 1 / -1; transform: rotate(-.4deg); }
-  /* Probe-Schularbeit und Spickzettel: weißes Blatt mit rotem Rand statt Haftnotiz */
+  /* Großer Check und Spickzettel: weißes Blatt mit rotem Rand statt Haftnotiz */
   .topic.sa { background: #ffffff; border: 1.5px solid var(--ink); border-left: 6px double #c8483b; --ci: #a0352a; }
   .topic.sa .num { font-size: 1.5rem; }
+  .topic small .done, .topic small .offen { display: block; margin-top: 3px; font-weight: 700; font-size: .82rem; }
+  .topic small .done { color: var(--ok); } .topic small .offen { color: var(--muted); font-weight: 600; }
   .topic.sa:nth-child(2n) { transform: rotate(.4deg); }  /* Spickzettel */
   .spick h2 { margin: 0 0 10px; }
   .spick .karte { border-top: 1.5px dashed var(--border); padding-top: 10px; margin-top: 10px; }
@@ -59,7 +61,7 @@
   .spick li::marker { color: var(--ci); }
   .spick .tip { margin-top: 8px; }
   .spick .heft { margin-top: 6px; }
-  /* Ergebnis der Probe-Schularbeit pro Thema */
+  /* Ergebnis vom Großen Check pro Thema */
   .themen { list-style: none; margin: 16px 0 0; padding: 0; text-align: left; display: grid; gap: 6px; }
   .themen li { display: flex; justify-content: space-between; gap: 10px; align-items: center; background: var(--t-soft); border-left: 5px solid var(--t); border-radius: 4px; padding: 6px 10px; }
   .themen li b { white-space: nowrap; }
@@ -211,7 +213,7 @@
 <header class="top"><div class="in"><span data-marke="de"></span><span class="info">2. Klasse</span></div></header>
 <main id="app"></main>
 <script src="../../marke.js"></script>
-<script src="../../fortschritt.js?v=5"></script>
+<script src="../../fortschritt.js?v=6"></script>
 <script src="questions.js"></script>
 <script src="texte.js"></script>
 <script src="lernen.js"></script>
@@ -264,9 +266,11 @@ const loesung = t => `<div class="loesung"><b>So ist der Text richtig gegliedert
 function home() {
   paint(null);
   const best = loadBest();
+  // keine Sterne: Ab FS.KURS_PCT % ist ein Teil „geschafft“ (zählt für den Abschluss-Stempel)
+  const geschafft = id => best[id] >= FS.KURS_PCT ? `<span class="done">✓ geschafft</span>` : id === "all" ? "" : `<span class="offen">noch nicht geschafft</span>`;
   const tile = (id, badge, title, count, cls = "") =>
     `<button class="topic ${cls}" data-id="${id}" style="${themeVars(colorOf(id))}"><span class="head">${topicIcon(id) || `<span class="num">${badge}</span>`}${esc(title)}</span>
-      <small>${id === "all" ? "" : `${(LESSONS[id] || []).length} Lernkarten · `}${count} Aufgaben${best[id] != null ? ` · Bestwert ${best[id]} %` : ""}${id === "all" ? "" : FS.starsHtml(FS.stars(best[id]))}</small></button>`;
+      <small>${id === "all" ? "zählt nicht für den Stempel · " : `${(LESSONS[id] || []).length} Lernkarten · `}${count} Aufgaben${best[id] != null ? ` · Bestwert ${best[id]} %` : ""}${geschafft(id)}</small></button>`;
   app.innerHTML = `
     <a class="back" href="../">← ${esc(SPIEL.kapitel || "Alle Kapitel")}</a>
     <h1><span class="hl">${esc(SPIEL.title)}</span></h1>
@@ -274,22 +278,24 @@ function home() {
     <div class="grid">
       <button class="topic sa" data-id="spick"><span class="head"><span class="num">✎</span>Spickzettel: alles auf einen Blick</span>
         <small>alle Lernkarten auf einer Seite</small></button>
-      <button class="topic sa" data-id="probe"><span class="head"><span class="num">✓</span>Probe-Schularbeit</span>
-        <small>${PROBE_N} gemischte Aufgaben aus allen Themen${best.probe != null ? ` · Bestwert ${best.probe} %` : ""}</small></button>
+      <button class="topic sa" data-id="check"><span class="head"><span class="num">✓</span>Großer Check</span>
+        <small>${CHECK_N} gemischte Aufgaben aus allen Themen${best.check != null ? ` · Bestwert ${best.check} %` : ""}${geschafft("check")}</small></button>
       ${TOPICS.map((t, n) => tile(t.id, n + 1, t.title, QUESTIONS.filter(q => q.topic === t.id).length)).join("")}
       ${tile("all", "Mix", "Alle Aufgaben gemischt", QUESTIONS.length, "all")}
     </div>
-    <footer>Tipp: Lies zuerst den Spickzettel, übe dann die Themen und mach zum Schluss die Probe-Schularbeit.</footer>`;
-  FS.home(app, TOPICS.map(t => ({ id: t.id, label: t.title, stars: FS.stars(best[t.id]) }))); // Probe-Schularbeit und Mix ohne Sterne
+    <footer>Tipp: Lies zuerst den Spickzettel, übe dann die Themen und mach zum Schluss den Großen Check.</footer>`;
+  // Kurs: alle Themen und der Große Check müssen geschafft sein; „Alle Aufgaben gemischt“ zählt nicht
+  FS.kursHome(app, { stempel: SPIEL.stempel,
+    units: TOPICS.map(t => ({ id: t.id, label: t.title, pct: best[t.id] })).concat({ id: "check", label: "Großer Check", pct: best.check }) });
   app.querySelectorAll(".topic").forEach(b => b.onclick = () => {
     const id = b.dataset.id;
-    id === "all" || id === "probe" ? start(id) : id === "spick" ? spick() : learn(id, 0);
+    id === "all" || id === "check" ? start(id) : id === "spick" ? spick() : learn(id, 0);
   });
 }
 
-// Probe-Schularbeit: aus jedem Thema SPIEL.probe zufällige Aufgaben
-const PROBE_N = TOPICS.reduce((s, t) => s + Math.min(SPIEL.probe, QUESTIONS.filter(q => q.topic === t.id).length), 0);
-const probeList = () => shuffle(TOPICS.flatMap(t => shuffle(QUESTIONS.filter(q => q.topic === t.id)).slice(0, SPIEL.probe)));
+// Großer Check: aus jedem Thema SPIEL.check zufällige Aufgaben
+const CHECK_N = TOPICS.reduce((s, t) => s + Math.min(SPIEL.check, QUESTIONS.filter(q => q.topic === t.id).length), 0);
+const checkList = () => shuffle(TOPICS.flatMap(t => shuffle(QUESTIONS.filter(q => q.topic === t.id)).slice(0, SPIEL.check)));
 
 // Spickzettel: alle Lernkarten aller Themen auf einer Seite
 function spick() {
@@ -305,9 +311,9 @@ function spick() {
         ${c.tip ? `<div class="tip"><b>Tipp:</b> ${esc(c.tip)}</div>` : ""}</div>`).join("")}
       <div class="actions"><button class="btn" data-id="${t.id}">Thema üben →</button></div>
     </div>`).join("")}
-    <div class="actions" style="justify-content:center"><button class="btn" id="probe">Probe-Schularbeit starten</button></div>`;
+    <div class="actions" style="justify-content:center"><button class="btn" id="check">Großen Check starten</button></div>`;
   document.getElementById("quit").onclick = home;
-  document.getElementById("probe").onclick = () => start("probe");
+  document.getElementById("check").onclick = () => start("check");
   app.querySelectorAll(".spick .btn").forEach(b => b.onclick = () => learn(b.dataset.id, 0));
   window.scrollTo(0, 0);
 }
@@ -341,7 +347,7 @@ function learn(id, i) {
 }
 
 function start(id) {
-  const list = id === "probe" ? probeList() : shuffle(id === "all" ? QUESTIONS : QUESTIONS.filter(q => q.topic === id));
+  const list = id === "check" ? checkList() : shuffle(id === "all" ? QUESTIONS : QUESTIONS.filter(q => q.topic === id));
   state = { id, list, i: 0, score: 0, streak: 0, wrong: [], res: [] };
   render();
 }
@@ -608,11 +614,10 @@ function next() {
 
 function result() {
   const n = state.list.length, pct = Math.round(state.score / n * 100);
-  const gemischt = state.id === "all" || state.id === "probe"; // ohne Sterne
-  const oldStars = FS.stars(loadBest()[state.id]), stars = FS.stars(pct);
+  const gemischt = state.id === "all" || state.id === "check"; // Ergebnis pro Thema
   saveBest(state.id, pct);
-  const label = state.id === "all" ? "Alle Aufgaben gemischt" : state.id === "probe" ? "Probe-Schularbeit" : TOPICS.find(t => t.id === state.id).title;
-  FS.log({ unit: state.id, label, result: `${state.score} von ${n} richtig (${pct} %)`, stars: gemischt ? null : stars });
+  const label = state.id === "all" ? "Alle Aufgaben gemischt" : state.id === "check" ? "Großer Check" : TOPICS.find(t => t.id === state.id).title;
+  FS.kursLog({ unit: state.id, label, result: `${state.score} von ${n} richtig (${pct} %)`, pct }); // keine Sterne, Kurs-Fortschritt
   paint(gemischt ? null : state.id);
   const msg = pct === 100 ? SPIEL.lob : pct >= 80 ? "Sehr gut gemacht!" : pct >= 50 ? "Gut! Mit etwas Übung schaffst du noch mehr." : "Wiederhole die Themen noch einmal – du schaffst das!";
   // gemischte Runden: Ergebnis pro Thema, damit man sieht, was man noch üben sollte
@@ -625,10 +630,10 @@ function result() {
   }).join("")}</ul>` : "";
   app.innerHTML = `
     <div class="card center">
-      <h2>${state.id === "probe" ? "Ergebnis der Probe-Schularbeit" : "Ergebnis"}</h2>
+      <h2>${state.id === "check" ? "Ergebnis vom Großen Check" : "Ergebnis"}</h2>
       <div class="big">${state.score} / ${n}</div>
       <p>${pct} % · ${msg}</p>
-      ${gemischt ? proThema : FS.resultHtml(stars, oldStars)}
+      ${proThema}${FS.kursResultHtml(state.id, pct)}
       ${state.wrong.length ? `<div class="review"><b>Das solltest du wiederholen:</b><ul>${state.wrong.map(w =>
         `<li>${esc(w.q.q)}<span>Richtig: ${esc(w.correct)}</span></li>`).join("")}</ul></div>` : ""}
       <div class="actions" style="justify-content:center">

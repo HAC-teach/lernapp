@@ -12,6 +12,13 @@
 //   FS.resultHtml(stars, oldStars, hints?) → große Sterne für die Ergebnis-Karte
 // Auf einer Liste (Kapitel / Lernspiele) reicht das Skript-Tag: Jede Karte in .list bekommt ihre Sterne, rechts daneben
 // (am Handy darunter) steht „Mein Fortschritt“ zum Ausklappen – nur für Lernspiele unterhalb dieser Seite.
+//
+// Kurs (z. B. Crashkurs für die Schularbeit): keine Sterne, sondern ein eigener Abschluss-Stempel.
+// Ein Teil ist geschafft ab KURS_PCT %; sind alle Teile geschafft, gibt es den Stempel (zählt nicht für die Ränge).
+//   FS.kursHome(app, kurs)          → kurs = { units: [{ id, label, pct? }], stempel: { oben, unten, farbe } }; Info-Kasten mit Stempel
+//   FS.kursLog({ unit, label, result, pct }) → Verlauf; pct ≥ KURS_PCT und unit ist ein Teil → geschafft
+//   FS.kursResultHtml(unit, pct)    → Hinweis auf der Ergebnis-Karte (und der Stempel, wenn der Kurs gerade fertig wurde)
+//   FS.kursDone(id)                 → ist dieser Teil schon geschafft?
 const FS = (() => {
   const KEY = "lernspiele-fortschritt", MAX_LOG = 60;
   const path = p => decodeURI(p).replace(/index\.html$/, "");
@@ -103,12 +110,30 @@ const FS = (() => {
         <div class="fs-bar"><i style="width:${Math.round((n - r.at) / (nx.at - r.at) * 100)}%"></i></div>
         <small>Noch ${need} ${word(need)} bis <b>${esc(nx.name)}</b>${note ? ` · ${note}` : ""}</small></div></div>`;
   }
-  // Heftseite „Meine Stempel“: erreichte Ränge gestempelt, der nächste als leerer Kreis, spätere bleiben geheim
-  function heftHtml(n) {
+  // Abschluss-Stempel eines Kurses: Heft mit Haken, oben der Name, unten der Kurs (b = { oben, unten, farbe })
+  function kursStamp(b, cls = "") {
+    const id = "fk" + uid++, top = b.oben.toUpperCase(), bottom = b.unten.toUpperCase();
+    return `<svg class="fs-stamp fs-kstamp ${cls}" viewBox="0 0 120 120" style="color:${b.farbe || "#c8372d"}" role="img" aria-label="Stempel ${esc(b.oben)}: ${esc(b.unten)}">
+      <defs><filter id="${id}f" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="11" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6.1" result="h"/><feComposite in="SourceGraphic" in2="h" operator="in" result="s"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="5" result="w"/><feDisplacementMap in="s" in2="w" scale="2.2"/></filter>
+        <path id="${id}t" d="M22 60 A38 38 0 0 1 98 60"/><path id="${id}b" d="M14.5 60 A45.5 45.5 0 0 0 105.5 60"/></defs>
+      <g filter="url(#${id}f)" transform="rotate(-7 60 60)" opacity=".9">${ring(55, 2.5)}${ring(51, 1.4)}${ring(31, 1.6)}${sideStars}
+        <rect x="46" y="44" width="28" height="33" rx="2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M51 44v33" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M55 61 l5 5 l11 -14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text font-size="${top.length > 13 ? 9.2 : 10.5}" font-weight="800" letter-spacing="1" fill="currentColor" font-family="system-ui, sans-serif"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${esc(top)}</textPath></text>
+        <text font-size="${bottom.length > 26 ? 6.4 : 7.6}" font-weight="700" letter-spacing=".5" fill="currentColor" font-family="system-ui, sans-serif"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">★ ${esc(bottom)} ★</textPath></text></g></svg>`;
+  }
+  // alle erreichten Abschluss-Stempel unterhalb von prefix
+  const kursStamps = (d, prefix) => Object.keys(d.games).filter(p => p.startsWith(prefix) && d.games[p].k && d.games[p].k.fertig).map(p => kursStamp(d.games[p].k.b));
+
+  // Heftseite „Meine Stempel“: erreichte Ränge gestempelt, der nächste als leerer Kreis, spätere bleiben geheim.
+  // Dahinter die Abschluss-Stempel der Kurse.
+  function heftHtml(n, extra = []) {
     const r = rankAt(n), nx = rankOf(r.lvl + 1), need = nx.at - n;
     return `<div class="fs-heft"><h3>Meine Stempel</h3><div class="fs-heft-row">
       ${Array.from({ length: r.lvl }, (_, i) => stamp(rankOf(i + 1))).join("")}
-      <span class="fs-slot"><span><b>?</b>noch ${need} ★</span></span></div></div>`;
+      <span class="fs-slot"><span><b>?</b>noch ${need} ★</span></span>${extra.join("")}</div></div>`;
   }
 
   // Große Ansicht: Stempel antippen → er erscheint groß als Münze, die man mit dem Finger / der Maus drehen kann.
@@ -253,6 +278,54 @@ const FS = (() => {
       ${up ? `<div class="fs-up">${stamp(up)}<small>Neuer Rang!</small><b>${esc(up.name)}</b></div>` : ""}</div>`;
   }
 
+  // ---------- Kurs: Teile schaffen → Abschluss-Stempel (keine Sterne, zählt nicht für die Ränge) ----------
+  const KURS_PCT = 80;
+  const kursOf = () => { const g = load().games[here()]; return g && g.k; };
+  const kursCount = k => k.t.filter(([id]) => k.d[id]).length;
+  function kursHome(root, kurs) {
+    const d = load(), old = (d.games[here()] || {}).k || { d: {}, fertig: 0 };
+    const k = { t: kurs.units.map(x => [x.id, x.label || x.id]), d: old.d || {}, b: kurs.stempel, fertig: old.fertig || 0 };
+    kurs.units.forEach(x => { if (x.pct >= KURS_PCT) k.d[x.id] = 1; }); // auch Bestwerte von früher zählen
+    if (!k.fertig && kursCount(k) === k.t.length) k.fertig = Date.now();
+    d.games[here()] = { n: gameName(), u: {}, m: 0, k };
+    save(d);
+    const got = kursCount(k), all = k.t.length;
+    const sub = root.querySelector(".sub");
+    if (sub) sub.insertAdjacentHTML("afterend", `<div class="fs-sum fs-kurs${k.fertig ? " fertig" : ""}">${kursStamp(k.b, k.fertig ? "" : "fs-zu")}
+      <div><b>${k.fertig ? "Geschafft – der Stempel gehört dir!" : "Hol dir den Abschluss-Stempel!"}</b>
+        <span class="fs-kinfo">${k.fertig ? "Du hast alle Teile des Kurses abgeschlossen. Den Stempel findest du auch bei „Meine Stempel“."
+          : `Hier gibt es keine Sterne. Schaffe jedes Thema und den Großen Check mit mindestens ${KURS_PCT} %, dann bekommst du diesen Stempel. „Alle Aufgaben gemischt“ zählt nicht dazu.`}</span>
+        <div class="fs-bar"><i style="width:${Math.round(got / all * 100)}%"></i></div>
+        <small>${got} von ${all} Teilen geschafft</small></div></div>`);
+    const rec = recentList(here(), 5, false), foot = root.querySelector("footer");
+    const sec = rec && `<section class="fs-verlauf"><h2><span>Zuletzt geübt</span></h2>${rec}</section>`;
+    if (sec) foot ? foot.insertAdjacentHTML("beforebegin", sec) : root.insertAdjacentHTML("beforeend", sec);
+  }
+  let kursUp = false; // Kurs gerade fertig geworden → Stempel auf der Ergebnis-Karte
+  function kursLog({ unit, label, result, pct }) {
+    const d = load(), p = here(), g = d.games[p] || (d.games[p] = { n: gameName(), u: {}, m: 0 }), k = g.k;
+    g.n = gameName();
+    const teil = k && k.t.some(([id]) => id === unit);
+    if (teil && pct >= KURS_PCT) k.d[unit] = 1;
+    kursUp = !!(k && !k.fertig && kursCount(k) === k.t.length);
+    if (kursUp) k.fertig = Date.now();
+    d.log.unshift({ t: Date.now(), p, g: g.n, l: label, r: result + (teil && pct >= KURS_PCT ? " · geschafft ✓" : ""), s: null });
+    d.log = d.log.slice(0, MAX_LOG);
+    save(d);
+  }
+  function kursResultHtml(unit, pct) {
+    const k = kursOf(), up = kursUp;
+    kursUp = false;
+    if (!k) return "";
+    const teil = k.t.some(([id]) => id === unit), got = kursCount(k), all = k.t.length;
+    if (up) return `<div class="fs-res"><div class="fs-up">${kursStamp(k.b)}<small>Neuer Stempel!</small><b>Kurs abgeschlossen</b></div></div>`;
+    const text = !teil ? `Diese Runde zählt nicht für den Abschluss-Stempel.`
+      : pct >= KURS_PCT ? `<b>Geschafft ✓</b> Dieser Teil zählt für den Abschluss-Stempel.`
+      : `Ab ${KURS_PCT} % ist dieser Teil geschafft.`;
+    return `<div class="fs-res"><p>${text}</p><p>${k.fertig ? "Den Abschluss-Stempel hast du schon." : `${got} von ${all} Teilen geschafft – dann gibt es den Abschluss-Stempel.`}</p></div>`;
+  }
+  const kursDone = id => { const k = kursOf(); return !!(k && k.d[id]); };
+
   // Übungen eines Lernspiels als Liste (mit Zwischenüberschriften, z. B. Thema → Stufen)
   function topicRows(g) {
     let grp = null;
@@ -275,6 +348,14 @@ const FS = (() => {
       // nur Lernspiele mit gespeicherten Themennamen (t); ältere Einträge ohne Namen werden beim nächsten Öffnen erneuert
       const mine = Object.keys(games).filter(p => p.startsWith(prefix) && games[p].m && Array.isArray(games[p].t)).sort((x, y) => games[x].n.localeCompare(games[y].n, "de"));
       const g = mine.reduce((s, p) => s + sum(games[p]), 0), m = mine.reduce((s, p) => s + games[p].m, 0);
+      // Kurs ohne Sterne: Teile mit ✓ und der Abschluss-Stempel
+      const kurse = Object.keys(games).filter(p => p.startsWith(prefix) && games[p].k && Array.isArray(games[p].k.t));
+      if (!m && kurse.length) {
+        const k = games[kurse[0]].k, got = kursCount(k), n = k.t.length;
+        a.insertAdjacentHTML("beforeend", `<small class="fs-tile">${k.fertig ? "<b>✓ Abschluss-Stempel erhalten</b>" : `<b>${got} von ${n} Teilen geschafft</b> – dann gibt es den Abschluss-Stempel`}<span class="fs-bar"><i style="width:${Math.round(got / n * 100)}%"></i></span></small>`);
+        return `<details class="fs-ch"><summary><span>${esc(name)}</span><span class="fs-cnt">${k.fertig ? "Stempel ✓" : `${got}/${n} ✓`}</span></summary>
+          <ul class="fs-rows">${k.t.map(([id, label]) => `<li><span>${esc(label)}</span><span>${k.d[id] ? "✓" : "–"}</span></li>`).join("")}</ul></details>`;
+      }
       if (!m) return `<div class="fs-ch none"><span>${esc(name)}</span><small>noch nicht geöffnet</small></div>`;
       got += g; max += m;
       a.insertAdjacentHTML("beforeend", `<small class="fs-tile">${star(true)} <b>${g} von ${m} Sternen</b><span class="fs-bar"><i style="width:${Math.round(g / m * 100)}%"></i></span></small>`);
@@ -285,7 +366,7 @@ const FS = (() => {
     const rec = recentList(here(), 6, true), grade = gradeOf(here());
     // auf einer Kapitel-Seite zählt der Rang trotzdem alle Lernspiele der Klasse
     const all = grade ? gradeStars(load(), grade) : 0;
-    const rang = grade ? rankHtml(all, grade === here() ? "" : "Sterne aus allen Kapiteln zählen") + heftHtml(all) : "";
+    const rang = grade ? rankHtml(all, grade === here() ? "" : "Sterne aus allen Kapiteln zählen") + heftHtml(all, kursStamps(load(), grade)) : "";
     const wrap = document.createElement("div");
     wrap.className = "fs-wrap";
     listEl.before(wrap);
@@ -338,6 +419,12 @@ const FS = (() => {
     .fs-heft h3 { margin: 0 0 4px; font-size: .95rem; }
     .fs-heft-row { display: flex; flex-wrap: wrap; gap: 2px; }
     .fs-heft .fs-stamp, .fs-heft .fs-slot { width: 82px; height: 82px; }
+    /* Kurs: Abschluss-Stempel statt Sterne (noch nicht geschafft = blass) */
+    .fs-kurs { border-color: #e0a89f; }
+    .fs-kurs.fertig { border-style: solid; background: #fff8f6; }
+    .fs-kurs > .fs-stamp { width: 92px; height: 92px; }
+    .fs-kstamp.fs-zu { opacity: .28; filter: grayscale(1); }
+    .fs-kinfo { display: block; font-size: .9rem; color: #5c5448; margin-top: 2px; line-height: 1.35; }
     .fs-rang { display: flex; gap: 12px; align-items: center; }
     .fs-rang > div { flex: 1; min-width: 0; }
     .fs-rang > div > b { font-size: 1.1rem; }
@@ -442,5 +529,5 @@ const FS = (() => {
   </style>`);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", list); else list();
 
-  return { stars, starsHtml, home, log, resultHtml };
+  return { stars, starsHtml, home, log, resultHtml, kursHome, kursLog, kursResultHtml, kursDone, KURS_PCT };
 })();
