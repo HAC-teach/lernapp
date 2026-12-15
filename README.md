@@ -13,6 +13,11 @@ marke.js                    Logo „Lernspiele“ mit Fach-Etikett (für alle Se
 lehrer-oagzajb8/            Lehrer-Ansicht (alle Fächer + Jahrgänge, nicht an Schüler weitergeben)
   apps.js                   Verzeichnis aller Lernspiele – bei neuem Kapitel/Jahrgang/Fach ergänzen
   neu.js                    Neuigkeiten in der Lehrer-Ansicht (Knopf „Neuigkeiten“, pro Fach) – bei jeder Änderung oben einen Eintrag ergänzen
+bio1-xar575rw/              Biologie 1. Klasse
+  index.html                Kapitelübersicht
+  biologie/                 Kapitel „1. Was ist Biologie?“ (wie unten, plus animation.js)
+  mensch/                   Kapitel „2. Der Mensch“ (wie unten, plus animation.js)
+  saeugetiere/              Kapitel „3. Säugetiere“ (wie unten, plus animation.js)
 bio2-ic0yjzio/              Biologie 2. Klasse
   index.html                Kapitelübersicht
   pflanzen-pilze/           Kapitel „1. Pflanzen und Pilze“ (wie unten, plus animation.js)
@@ -28,6 +33,7 @@ bio3-pnnstwfb/              Biologie 3. Klasse
 ```
 
 Links für die Schüler:
+- 1. Klasse: `https://hac-teach.github.io/lernapp/bio1-xar575rw/`
 - 2. Klasse: `https://hac-teach.github.io/lernapp/bio2-ic0yjzio/`
 - 3. Klasse: `https://hac-teach.github.io/lernapp/bio3-pnnstwfb/`
 

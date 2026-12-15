@@ -6,6 +6,11 @@ const FAECHER = [
   {
     id: "bio", name: "Biologie", color: "#3f9a6f", soft: "#e3f4ea",
     klassen: [
+      { name: "1. Klasse", folder: "bio1-xar575rw", kapitel: [
+        { name: "1. Was ist Biologie?", path: "biologie/" },
+        { name: "2. Der Mensch", path: "mensch/" },
+        { name: "3. Säugetiere", path: "saeugetiere/" }
+      ] },
       { name: "2. Klasse", folder: "bio2-ic0yjzio", kapitel: [
         { name: "1. Pflanzen und Pilze", path: "pflanzen-pilze/" },
         { name: "2. Die Zelle", path: "zelle/" },
