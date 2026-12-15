@@ -13,14 +13,19 @@
 // Höchstens 10 Fragen pro Thema, kein Inhalt wird doppelt abgefragt.
 
 // Jedes Thema hat eine eigene Farbe (color) und ein Motiv (TOPIC_ICONS in bilder.js).
-// Das Folien-Thema „Trinkwasser und Mensch“ ist hier in C und D aufgeteilt.
+// Das Folien-Thema „Trinkwasser und Mensch“ ist hier in C und D aufgeteilt,
+// das Thema „Amphibien und Fische“ (neue PPP) in F–I, J ist „Atmungsorgane im Vergleich“.
 const TOPICS = [
   { id: "kreislauf", title: "I. Wasserkreislauf", color: "#e8a33d" },
   { id: "fluss", title: "II. Fließ- und stehende Gewässer", color: "#3a9e7e" },
   { id: "trinkwasser", title: "III. Trinkwasser und Kläranlage", color: "#3aa0d8" },
   { id: "flussbau", title: "IV. Flüsse verändern", color: "#b5704a" },
   { id: "meer", title: "V. Das Meer", color: "#2d5fa8" },
-  { id: "amphibien", title: "VI. Amphibien und Fische", color: "#7aa83a" }
+  { id: "amphibien", title: "VI. Amphibien", color: "#7aa83a" },
+  { id: "grasfrosch", title: "VII. Leben des Grasfrosches", color: "#8a6fc0" },
+  { id: "amphibienschutz", title: "VIII. Amphibien in Gefahr", color: "#d0533f" },
+  { id: "fische", title: "IX. Fische", color: "#d97aa0" },
+  { id: "atmung", title: "X. Atmungsorgane im Vergleich", color: "#5c7a8a" }
 ];
 
 const QUESTIONS = [
@@ -214,7 +219,7 @@ const QUESTIONS = [
     extra: ["Fischtreppe"],
     info: "Überfischung (Schleppnetze) und Verschmutzung (Öl, Plastik, Tourismus) gefährden die Meere. Wärmeres Wasser führt zur Korallenbleiche." },
 
-  // ---------- F. Amphibien und Fische ----------
+  // ---------- F. Amphibien ----------
   { topic: "amphibien", type: "mc", q: "Wie nennt man Amphibien noch?",
     options: ["Kriechtiere", "Lurche", "Weichtiere", "Krebstiere"], answer: 1,
     info: "Amphibien werden auch Lurche genannt." },
@@ -250,7 +255,156 @@ const QUESTIONS = [
   { topic: "amphibien", type: "multi", q: "Wie ist die Haut von Amphibien? Wähle alle richtigen Antworten.",
     options: ["dünn", "feucht", "mit vielen Drüsen", "schuppig", "trocken"], answers: [0, 1, 2],
     info: "Die Haut von Amphibien ist dünn, feucht und hat viele Drüsen." },
-  { topic: "amphibien", type: "mc", q: "Womit atmen Fische unter Wasser?",
-    options: ["Mit der Lunge", "Mit Kiemen", "Nur mit der Haut", "Mit der Schwimmblase"], answer: 1,
-    info: "Fische nehmen mit den Kiemen den im Wasser gelösten Sauerstoff auf." }
+
+  // ---------- G. Leben des Grasfrosches ----------
+  { topic: "grasfrosch", type: "gap", q: "Ergänze den Text über die Fortpflanzung des Frosches.",
+    text: "Die Wanderung zu den Laichgewässern wird durch {Hormone} (Botenstoffe), Temperatur und Feuchtigkeit ausgelöst. Viele Froschmännchen haben {Schallblasen}, die das Quaken verstärken. Das Weibchen legt seine Eier ins Wasser ab. Die Eier eines Frosches nennt man {Laich}. Das Männchen gibt seine Samen über die Eier. Weil die Befruchtung außerhalb des Körpers stattfindet, spricht man von einer {äußeren} Befruchtung. Aus den Eiern schlüpfen Larven, die {Kaulquappen}. Sie verwandeln sich in Jungfrösche. Diese Verwandlung nennt man {Metamorphose}. Danach gehen die Jungfrösche an {Land}.",
+    extra: ["inneren", "Kiemen"],
+    info: "Hormone lösen die Wanderung aus. Das Weibchen legt den Laich, das Männchen gibt die Samen darüber (äußere Befruchtung). Aus den Kaulquappen werden durch die Metamorphose Jungfrösche, die an Land gehen." },
+  { topic: "grasfrosch", type: "match", q: "Was macht der Grasfrosch in welcher Jahreszeit?",
+    pairs: [
+      ["Winter", "Kältestarre"],
+      ["Frühling", "Wanderung zu den Laichgewässern"],
+      ["Sommer", "lebt in Wäldern und feuchten Wiesen"],
+      ["Spätherbst", "zurück ins Winterquartier"]
+    ],
+    info: "Winter: Kältestarre · Frühling: Wanderung zum Laichgewässer · Sommer: Wälder und feuchte Wiesen · Spätherbst: zurück ins Winterquartier." },
+  { topic: "grasfrosch", type: "mc", q: "Wo verbringt der Grasfrosch die Kältestarre im Winter?",
+    options: ["In Erdlöchern oder im Schlamm von Tümpeln", "Im Meer", "In Baumkronen", "Auf dem Eis von Seen"], answer: 0,
+    info: "Im Winter liegt der Grasfrosch in Kältestarre in Erdlöchern oder im Schlamm von Tümpeln." },
+  { topic: "grasfrosch", type: "multi", q: "Was jagt der Grasfrosch im Sommer? Wähle alle richtigen Antworten.",
+    options: ["Würmer", "Schnecken", "Insekten", "Gras", "Fische"], answers: [0, 1, 2],
+    info: "Im Sommer jagt der Grasfrosch in Wäldern und feuchten Wiesen Würmer, Schnecken und Insekten." },
+  { topic: "grasfrosch", type: "mc", q: "Warum quaken die Froschmännchen?",
+    options: ["Um Weibchen anzulocken", "Um Feinde zu warnen", "Um besser zu atmen", "Um Insekten zu fangen"], answer: 0,
+    info: "Die Männchen locken mit dem Quaken die Weibchen an." },
+  { topic: "grasfrosch", type: "tf", q: "Die Paarung der Grasfrösche findet an Land statt.",
+    answer: false, info: "Falsch – die Paarung findet im Wasser statt. Dort wird auch der Laich abgelegt." },
+
+  // ---------- H. Amphibien in Gefahr ----------
+  { topic: "amphibienschutz", type: "multi", q: "Warum sind Amphibien gefährdet? Wähle alle richtigen Gründe.",
+    options: ["Laichgewässer werden zugeschüttet", "Amphibien haben zu viele Feinde im Meer", "Straßenverkehr während der Wanderung", "Feuchte Wiesen werden entwässert und Hecken gerodet", "Insektizide (Gifte) gelangen mit der Nahrung in den Körper", "Amphibien finden im Winter kein Futter"],
+    answers: [0, 2, 3, 4],
+    info: "Amphibien sind gefährdet, weil ihre Lebensräume zerstört werden (Laichgewässer, feuchte Wiesen, Hecken), durch den Straßenverkehr bei der Wanderung und durch Insektizide in der Nahrung. Im Winter fressen sie nicht – sie sind in Kältestarre." },
+  { topic: "amphibienschutz", type: "mc", q: "Wie viele Amphibienarten gibt es in Österreich?",
+    options: ["8", "18", "80", "180"], answer: 1,
+    info: "In Österreich gibt es 18 Amphibienarten – alle sind gefährdet." },
+  { topic: "amphibienschutz", type: "tf", q: "Weltweit ist etwa die Hälfte der fast 9000 Amphibienarten gefährdet.",
+    answer: true, info: "Richtig – weltweit ist ungefähr die Hälfte der fast 9000 Amphibienarten gefährdet." },
+  { topic: "amphibienschutz", type: "multi", q: "Welche Maßnahmen schützen Amphibien? Wähle alle richtigen Antworten.",
+    options: ["Amphibienzäune an Straßen während der Wanderung", "Tümpel zuschütten, damit keine Frösche auf die Straße kommen", "Amphibientunnel unter der Straße", "Laichgewässer, feuchte Wiesen und Hecken erhalten", "Hecken abholzen, damit die Wiesen trockener werden"],
+    answers: [0, 2, 3],
+    info: "Amphibienzäune und Amphibientunnel helfen bei der Wanderung. Am wichtigsten ist es, Laichgewässer, feuchte Wiesen und Hecken zu erhalten." },
+  { topic: "amphibienschutz", type: "mc", q: "Wie nennt man den Schutz des Lebensraums?",
+    options: ["Biotopschutz", "Artenschutz", "Tierschutz", "Umweltfaktor"], answer: 0,
+    info: "Der Lebensraum heißt Biotop. Ihn zu erhalten nennt man Biotopschutz." },
+  { topic: "amphibienschutz", type: "match", q: "Ordne jedem Beispiel die passende Schutzart zu.",
+    pairs: [
+      ["Der Feuersalamander ist auffällig gelb-schwarz gefärbt.", "Warnfarbe"],
+      ["Die Erdkröte bläht sich bei Gefahr auf wie ein Ballon.", "Verhalten"],
+      ["Der Grasfrosch ist braun gefleckt und fällt im Laub kaum auf.", "Tarnfarbe"],
+      ["Schnappt ein Fuchs eine Erdkröte, brennt es ihm im Maul.", "Gift"]
+    ],
+    info: "Tarnfarbe: braun gefleckt · Gift: Giftdrüsen in der Haut · Warnfarbe: gelb/rot = „Achtung, giftig!“ · Verhalten: Kröte bläht sich auf." },
+  { topic: "amphibienschutz", type: "multi", q: "Welche Tiere sind Feinde der Amphibien? Wähle alle richtigen Antworten.",
+    options: ["Fischotter", "Fuchs", "Vögel", "Schlangen", "Regenwürmer", "Schnecken"], answers: [0, 1, 2, 3],
+    info: "Feinde der Amphibien sind z. B. Fischotter, Fuchs, Vögel und Schlangen. Würmer und Schnecken sind ihre Beute." },
+
+  // ---------- I. Fische ----------
+  { topic: "fische", type: "mc", q: "Warum haben viele Fische einen stromlinienförmigen Körper?",
+    options: ["Damit sie größer aussehen", "Damit der Wasserwiderstand beim Schwimmen geringer ist", "Damit sie besser hören können", "Damit sie leichter sinken"], answer: 1,
+    info: "Ein stromlinienförmiger Körper hat einen geringen Wasserwiderstand." },
+  { topic: "fische", type: "mc", q: "Wozu dient die Schwimmblase?",
+    options: ["Zum Atmen unter Wasser", "Zum Speichern von Nahrung", "Zum Schweben im Wasser", "Zum Hören"], answer: 2,
+    info: "Die Schwimmblase ist mit Gas gefüllt – damit kann der Fisch im Wasser schweben." },
+  { topic: "fische", type: "mc", q: "Warum sind die Knochen (Gräten) der Fische dünn und leicht?",
+    options: ["Weil Fische wenig fressen", "Weil das Wasser den Körper trägt", "Weil Fische kein Skelett brauchen", "Weil sie im Winter wachsen"], answer: 1,
+    info: "Das Wasser trägt den Körper. Darum reichen dünne, leichte Gräten." },
+  { topic: "fische", type: "mc", q: "Was bewirkt die Schleimschicht auf der Haut?",
+    options: ["Sie verringert den Wasserwiderstand und tötet Bakterien.", "Sie färbt den Fisch bunt.", "Sie dient zum Atmen.", "Sie hält den Fisch warm."], answer: 0,
+    info: "Der Schleim verringert den Wasserwiderstand und tötet Bakterien. Die Schuppen darunter schützen den Fisch." },
+  { topic: "fische", type: "multi", q: "Wofür haben Fische Flossen? Wähle alle richtigen Antworten.",
+    options: ["Antrieb", "Atmung", "Steuerung", "Gleichgewicht"], answers: [0, 2, 3],
+    info: "Flossen dienen dem Antrieb, der Steuerung und dem Gleichgewicht. Geatmet wird mit den Kiemen." },
+  { topic: "fische", type: "multi", q: "Welche Merkmale haben Fische? Wähle alle richtigen Antworten.",
+    options: ["Skelett mit Gräten", "Seitenlinienorgan", "Schuppen auf der Haut", "trockene Haut", "Federn", "Lunge"], answers: [0, 1, 2],
+    info: "Fische haben ein Skelett mit Gräten, ein Seitenlinienorgan und eine schleimige Haut mit Schuppen. Sie atmen mit Kiemen." },
+  { topic: "fische", type: "gap", q: "Ergänze den Text über die Atmung der Fische.",
+    text: "Fische atmen mit {Kiemen}. Das Wasser strömt durch das {Maul} hinein, an den Kiemen vorbei und {seitlich} wieder hinaus. In den Kiemen findet der Gasaustausch statt: {Sauerstoff} gelangt aus dem Wasser ins Blut, {Kohlenstoffdioxid} gelangt aus dem Blut ins Wasser. Das {Herz} pumpt sauerstoffarmes Blut zu den Kiemen.",
+    extra: ["Lunge", "Schwimmblase"],
+    info: "Wasser: Maul → Kiemen → seitlich hinaus. Sauerstoff geht ins Blut, Kohlenstoffdioxid ins Wasser. Das Herz pumpt sauerstoffarmes Blut zu den Kiemen." },
+  { topic: "fische", type: "label", q: "Beschrifte die inneren Organe der Bachforelle (Teil 1).", image: "forelle",
+    markers: [
+      { x: 78, y: 98, answer: "Gehirn" },
+      { x: 100, y: 132, answer: "Kiemen" },
+      { x: 112, y: 172, answer: "Herz" },
+      { x: 140, y: 150, answer: "Leber" },
+      { x: 176, y: 142, answer: "Magen" },
+      { x: 212, y: 117, answer: "Schwimmblase" },
+      { x: 262, y: 104, answer: "Niere" },
+      { x: 262, y: 176, answer: "Darm" },
+      { x: 291, y: 189, answer: "After" }
+    ],
+    extra: ["Lunge"],
+    info: "Vorne im Kopf liegt das Gehirn, dahinter die Kiemen und unten das Herz. In der Bauchhöhle liegen Leber, Magen und Darm (endet am After). Oben liegen die Schwimmblase und darüber die Niere." },
+  { topic: "fische", type: "label", q: "Beschrifte die inneren Organe der Bachforelle (Teil 2).", image: "forelle",
+    markers: [
+      { x: 194, y: 89, answer: "Rückenmark" },
+      { x: 160, y: 170, answer: "Gallenblase" },
+      { x: 190, y: 178, answer: "Milz" },
+      { x: 216, y: 148, answer: "Magenanhänge" },
+      { x: 256, y: 142, answer: "Eierstock" },
+      { x: 306, y: 175, answer: "Harnleiter und Harnblase" },
+      { x: 312, y: 70, answer: "Fettflosse" }
+    ],
+    extra: ["Schwimmblase"],
+    info: "Das Rückenmark verläuft über der Niere zum Schwanz. Die Gallenblase sitzt an der Leber, die Milz unter dem Magen, die Magenanhänge am Ende des Magens. Der Eierstock liegt in der Bauchhöhle, Harnleiter und Harnblase hinter dem After. Die Fettflosse ist eine kleine Flosse am Rücken." },
+
+  // ---------- J. Atmungsorgane im Vergleich ----------
+  { topic: "atmung", type: "match", q: "Womit atmen diese Tiere? Ordne das Atmungsorgan zu.",
+    pairs: [
+      ["Bachforelle", "Kiemen"],
+      ["Kaulquappe", "Kiemen"],
+      ["Maikäfer", "Tracheen"],
+      ["Honigbiene", "Tracheen"],
+      ["Regenwurm", "Haut"],
+      ["Seeadler", "Lunge"],
+      ["Maulwurf", "Lunge"],
+      ["Delfin", "Lunge"]
+    ],
+    info: "Fische und Kaulquappen atmen mit Kiemen, Insekten mit Tracheen, der Regenwurm über die Haut. Vögel und Säugetiere – auch der Delfin – atmen mit der Lunge." },
+  { topic: "atmung", type: "multi", q: "Mit welchen zwei Atmungsorganen atmet der erwachsene Grasfrosch?",
+    options: ["Lunge", "Haut", "Kiemen", "Tracheen"], answers: [0, 1],
+    info: "Der erwachsene Frosch atmet mit der Lunge und über die feuchte Haut. Nur die Kaulquappe hat Kiemen." },
+  { topic: "atmung", type: "match", q: "Vorteil oder Nachteil? Ordne zu.",
+    pairs: [
+      ["Die Kiemen bleiben immer feucht.", "Vorteil im Wasser"],
+      ["Im Wasser ist wenig Sauerstoff.", "Nachteil im Wasser"],
+      ["Das Wasser muss ständig bewegt werden, damit frisches Wasser zu den Kiemen kommt.", "Nachteil im Wasser"],
+      ["Die Luft enthält viel mehr Sauerstoff.", "Vorteil an Land"]
+    ],
+    info: "Wasser: Kiemen bleiben feucht, aber es gibt wenig Sauerstoff und das Wasser muss bewegt werden. Luft: viel mehr Sauerstoff, aber Atemoberflächen trocknen aus." },
+  { topic: "atmung", type: "match", q: "Tracheen oder Lunge? Ordne zu.",
+    pairs: [
+      ["verzweigte Röhren mit Chitin von der Körperoberfläche ins Innere", "Tracheen"],
+      ["Das Blut transportiert die Atemgase.", "Lunge"],
+      ["Der Gasaustausch passiert direkt zwischen der Luft und den Zellen.", "Tracheen"],
+      ["kommt bei Insekten vor", "Tracheen"]
+    ],
+    info: "Tracheen (Insekten): Röhren mit Chitin, die Luft kommt direkt zu den Zellen. Lunge: Das Blut bringt die Atemgase zu den Zellen (Lunge → Blut → Zellen)." },
+  { topic: "atmung", type: "label", q: "Beschrifte die Atmungsorgane von Insekt und Mensch.", image: "atmung",
+    markers: [
+      { x: 88, y: 150, answer: "Tracheen" },
+      { x: 274, y: 40, answer: "Luftröhre" },
+      { x: 254, y: 114, answer: "Bronchien" },
+      { x: 368, y: 206, answer: "Lungenbläschen" }
+    ],
+    extra: ["Kiemen", "Schwimmblase"],
+    info: "Insekten atmen mit Tracheen. Die Lunge der Säugetiere besteht aus Luftröhre, Bronchien und Lungenbläschen." },
+  { topic: "atmung", type: "mc", q: "Warum gibt es heute keine Insekten, die so groß sind wie ein Hund?",
+    options: ["Mit Tracheen ist die Körpergröße begrenzt", "Insekten finden zu wenig Nahrung", "Insekten haben kein Herz", "Insekten leben nur im Wasser"], answer: 0,
+    info: "Bei Tracheen muss die Luft direkt bis zu den Zellen kommen – das klappt nur bei kleinen Tieren. Mit der Lunge transportiert das Blut die Atemgase, darum kann z. B. ein Blauwal riesig werden." },
+  { topic: "atmung", type: "mc", q: "Warum liegen Tracheen und Lungen im Inneren des Körpers?",
+    options: ["Damit die Atemoberflächen nicht austrocknen", "Damit sie wärmer sind", "Weil außen kein Platz ist", "Damit sie Wasser speichern"], answer: 0,
+    info: "An der Luft trocknen Atemoberflächen schnell aus. Darum liegen Tracheen und Lunge im Körperinneren." }
 ];
