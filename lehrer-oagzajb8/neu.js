@@ -3,6 +3,8 @@
 // text = was sich geändert hat (für die Lehrkraft), ziel = optional Kapitelordner für die Vorschau.
 // Einträge der letzten 14 Tage bekommen das Kennzeichen „neu“.
 const NEUIGKEITEN = [
+  { datum: "2026-12-17", fach: "de", wo: "2. Klasse · Rechtschreibung · das oder dass?", ziel: "de2-eev6p9y1/rechtschreibung/das-dass/",
+    text: "Neues Lernspiel zur dass-/das-Schreibung nach den Regeln der Buchseiten (alle Sätze und Texte selbst geschrieben, keine Beispiele aus dem Buch). Themen: I. dass – die Konjunktion (Gliedsatz, Personalform am Ende, Beistrich, ohne dass / anstatt dass / sodass, dass-Satz am Satzanfang), II. Die drei Arten von das (Artikel, Demonstrativpronomen, Relativpronomen; ab „schwer“ auch die Konjunktion dass) und III. das oder dass? (Ersatzprobe mit dieses/jenes/welches). Wie die anderen Rechtschreibspiele: Lernkarten, 4 Stufen mit je 20 Aufgaben, je 2 Fehlertexte pro Thema. Neue Aufgabenart wie im Buch (5.5, 5.13): Unter jedem markierten „das“/„dass“ tippen die Kinder die Wortart an (A, D, R, K). Animation mit Stempel „Das passt!“." },
   { datum: "2026-12-15", fach: "bio", wo: "1. Klasse · neu", ziel: "bio1-xar575rw/biologie/",
     text: "Neu: Lernspiele für die 1. Klasse mit eigenem Schülerlink (siehe Klassenliste) und drei Kapiteln nach den Präsentationen (ohne ausgeblendete Folien) und den Buchseiten. 1. Was ist Biologie? – I. Biologie und ihre Bereiche, II. Kennzeichen des Lebens, III. Ordnen und Vergleichen, IV. Wirbeltiere (mit den Artenzahlen aus dem Diagramm); 34 Fragen, Animation „Forscherlupe“." },
   { datum: "2026-12-15", fach: "bio", wo: "1. Klasse · 2. Der Mensch", ziel: "bio1-xar575rw/mensch/",

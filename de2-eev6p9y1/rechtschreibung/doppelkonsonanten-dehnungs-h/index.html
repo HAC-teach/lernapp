@@ -127,6 +127,14 @@
   .satz .vk:hover:not(:disabled) { background: var(--soft); }
   .satz .vk.up { color: var(--ci); background: var(--soft); border-bottom-style: solid; }
   /* Satzzeichen: Lücken zwischen den Wörtern */
+  .satz .wa { font: inherit; color: inherit; border: 0; background: none; margin: 0 1px; padding: 0 2px; border-radius: 6px; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; position: relative; }
+  .satz .wa b { color: var(--ci); background: linear-gradient(transparent 55%, var(--mid) 55%); padding: 0 2px; }
+  .satz .wa small { font-size: .8rem; font-weight: 800; min-width: 2.4em; margin-top: 2px; padding: 0 6px; border: 2px dashed var(--c); border-radius: 9px; background: #fff; color: var(--ci); }
+  .satz .wa.full small { border-style: solid; background: var(--soft); }
+  .satz .wa:hover:not(:disabled) small { background: var(--mid); }
+  .satz .wa.ok, .satz .wa.bad { background: none !important; border-bottom: 0; }
+  .satz .wa.ok small { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+  .satz .wa.bad small { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
   .satz .gap { font: inherit; color: var(--ci); border: 0; border-bottom: 3px dashed var(--c); background: none; margin: 0 1px; padding: 0 3px;
     min-width: 1em; line-height: 1.4; border-radius: 4px 4px 0 0; position: relative; vertical-align: baseline; white-space: pre; }
   .satz .gap::after { content: ""; position: absolute; inset: -10px -4px; }
@@ -205,7 +213,7 @@ const app = document.getElementById("app");
 const ROUND = 15, REPEATS = 2;
 const LEVELS = [{ n: 1, name: "leicht" }, { n: 2, name: "mittel" }, { n: 3, name: "schwer" }, { n: 4, name: "sehr schwer" }];
 const KEY = SPIEL.key;
-const SATZ = ["gross", "wahl", "umlaut", "zeichen"]; // Übungssätze mit „Lösung zeigen“
+const SATZ = ["gross", "wahl", "umlaut", "zeichen", "wortart"]; // Übungssätze mit „Lösung zeigen“
 let state = null;
 document.title = SPIEL.title + " Lernspiel";
 QUESTIONS.forEach((q, i) => { q.nr = i; if (!q.q) q.q = SPIEL.prompts[q.type] || ""; });
@@ -354,7 +362,7 @@ function render() {
   document.getElementById("quit").onclick = home;
   const go = document.getElementById("go");
   go.onclick = () => state.answered ? next() : check();
-  ({ gross: renderGross, wahl: renderWahl, umlaut: renderUmlaut, zeichen: renderZeichen, mc: renderMC, tf: renderTF, match: renderMatch, multi: renderMulti })[q.type](q, document.getElementById("body"), go);
+  ({ gross: renderGross, wahl: renderWahl, umlaut: renderUmlaut, zeichen: renderZeichen, wortart: renderWortart, mc: renderMC, tf: renderTF, match: renderMatch, multi: renderMulti })[q.type](q, document.getElementById("body"), go);
   if (satz) document.getElementById("reset").onclick = () => { if (!state.answered) state.reset(); };
 }
 
@@ -409,6 +417,37 @@ function renderWahl(q, el, go) {
       ok, correct: plain,
       solution: parts.map((p, i) => typeof p === "string" ? esc(p) : `<mark class="${cur[i] !== p.right ? "fixd" : ""}">${esc(p.opts[p.right])}</mark>`).join("")
     };
+  };
+}
+
+// Wortart bestimmen: [Wort|K] im Text – K = Kürzel aus SPIEL.wortarten (z. B. A = Artikel). Unter jedem markierten Wort ist ein Kästchen;
+// Antippen wechselt ? → erste Wortart → zweite … (q.arten = Kürzel, die zur Wahl stehen, z. B. "ADR"; sonst alle).
+function renderWortart(q, el, go) {
+  const W = SPIEL.wortarten || {}, arten = [...(q.arten || Object.keys(W).join(""))];
+  const parts = q.text.split(/\[([^\]|]+)\|([A-Z])\]/), spots = [];
+  for (let i = 1; i < parts.length; i += 3) spots.push({ word: parts[i], right: parts[i + 1] });
+  let cur = spots.map(() => -1);
+  const draw = () => {
+    let html = "";
+    for (let i = 0, k = 0; i < parts.length; i += 3, k++) {
+      html += esc(parts[i]).split(" ").join(`</span> <span class="wd">`);
+      if (k < spots.length) html += `<button class="wa${cur[k] >= 0 ? " full" : ""}" data-i="${k}" aria-label="${esc(spots[k].word)}: Wortart wählen"><b>${esc(spots[k].word)}</b><small>${cur[k] >= 0 ? arten[cur[k]] : "?"}</small></button>`;
+    }
+    el.innerHTML = `<p class="hint">${arten.map(a => `<b>${a}</b> = ${esc(W[a])}`).join(" · ")}</p><p class="satz"><span class="wd">${html}</span></p>`;
+    el.querySelectorAll(".wa").forEach(b => b.onclick = () => { if (state.answered) return; const i = +b.dataset.i; cur[i] = (cur[i] + 1) % arten.length; draw(); });
+    go.disabled = cur.some(c => c < 0);
+  };
+  draw();
+  state.reset = () => { cur = spots.map(() => -1); draw(); };
+  state.grade = () => {
+    const wrong = spots.map((s, i) => arten[cur[i]] !== s.right);
+    el.querySelectorAll(".wa").forEach((b, i) => { b.disabled = true; b.classList.add(wrong[i] ? "bad" : "ok"); });
+    let k = 0, plain = "", solution = "";
+    for (let i = 0; i < parts.length; i += 3, k++) {
+      plain += parts[i]; solution += esc(parts[i]);
+      if (k < spots.length) { const s = spots[k]; plain += `${s.word} (${W[s.right]})`; solution += `<mark class="${wrong[k] ? "fixd" : ""}">${esc(s.word)} (${esc(W[s.right])})</mark>`; }
+    }
+    return { ok: !wrong.some(Boolean), correct: plain, solution };
   };
 }
 
