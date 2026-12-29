@@ -32,15 +32,10 @@
   .chapter .head { display: flex; gap: 12px; align-items: baseline; padding: 18px 16px 10px; font-weight: 700; font-size: 1.15rem; }
   .chapter small { display: block; color: var(--muted); font-size: .9rem; padding: 8px 16px 14px; border-top: 1.5px dashed rgba(0, 0, 0, .15); }
   .num { flex: none; color: var(--ci); font-weight: 800; font-size: 1.6rem; line-height: 1; }
-  /* Für die Schularbeit: Prüfungsblatt mit rotem Rand und Stempel „SA“ statt Haftnotiz */
-  .abschnitt { grid-column: 1 / -1; margin: 10px 0 -4px; font-size: 1.3rem; font-weight: 800; }
-  .abschnitt span { padding: 0 4px; background: linear-gradient(transparent 55%, #f6b3a8 55%); }
-  .chapter.sa { grid-column: 1 / -1; --ci: #a0352a; background: #ffffff; border: 1.5px solid var(--ink); border-left: 7px double #c8483b;
-    transform: rotate(-.4deg); background-image: linear-gradient(transparent calc(100% - 1px), #e4ecf5 1px); background-size: 100% 1.6em; }
-  .chapter.sa::before { background: rgba(246, 179, 168, .85); }
-  .chapter.sa .head { align-items: center; }
-  .sa-stempel { flex: none; width: 48px; height: 48px; border: 3px solid #c8483b; border-radius: 50%; display: grid; place-items: center; transform: rotate(-12deg); }
-  .sa-stempel::before { content: "SA"; color: #c8483b; font-weight: 900; font-size: 1.05rem; letter-spacing: .5px; }
+  /* Für Schularbeiten: ruhige Karte ohne Nummer, steht immer hinter den Kapiteln */
+  .c0 { --ci: #6b6456; --soft: #f3f0ea; }
+  .c0 .num svg { display: block; width: 24px; height: 24px; }
+  .c0 .head { align-items: center; }
   @media (max-width: 480px) { h1 { font-size: 1.6rem; } .top .info { display: none; } }
 </style>
 </head>
@@ -61,13 +56,13 @@
       <small>Punkt, Fragezeichen und Rufzeichen · Direkte Rede</small></a>
     <a class="chapter c4" href="gliederung/"><span class="head"><span class="num">5</span>Gliederung</span>
       <small>Anleitungen · Rezepte</small></a>
-    <!-- Schularbeit üben: eigene Art von Karte (Prüfungsblatt), fasst mehrere Kapitel zusammen -->
-    <h2 class="abschnitt"><span>Für die Schularbeit</span></h2>
-    <a class="chapter sa" href="schularbeit-rezept-anleitung/"><span class="head"><span class="sa-stempel" aria-hidden="true"></span>Crashkurs: Rezept und Spielanleitung</span>
-      <small>Rezept · Spielanleitung · Gliederung · Imperativ · man-Form · Vorgangspassiv · Präpositionen · Großer Check · Abschluss-Stempel</small></a>
+    <!-- Crashkurse für Schularbeiten: eigenes Thema, bleibt immer die letzte Karte; neue Crashkurse kommen in schularbeiten/ -->
+    <a class="chapter c0" href="schularbeiten/"><span class="head"><span class="num"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16.5l1.5 1.5 3-3"/></svg></span>Für Schularbeiten</span>
+      <small>Crashkurse: Rezept und Spielanleitung</small></a>
   </div>
 </main>
 <script src="../marke.js"></script>
-<script src="../fortschritt.js?v=6"></script>
+<script src="../fortschritt.js?v=7"></script>
+<script src="../begleiter.js?v=1"></script>
 </body>
 </html>

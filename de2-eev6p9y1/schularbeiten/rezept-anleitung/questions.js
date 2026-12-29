@@ -12,7 +12,7 @@
 const SPIEL = {
   title: "Crashkurs: Rezept und Spielanleitung",
   key: "schularbeit-rezept-anleitung",
-  kapitel: "Alle Kapitel",
+  kapitel: "Für Schularbeiten",
   sub: "Das Wichtigste für die Schularbeit: wie Rezepte und Spielanleitungen aufgebaut sind und welche Grammatik du dafür brauchst.",
   lob: "Perfekt! Du bist bereit für die Schularbeit!",
   check: 2,

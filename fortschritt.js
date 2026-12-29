@@ -13,6 +13,8 @@
 // Auf einer Liste (Kapitel / Lernspiele) reicht das Skript-Tag: Jede Karte in .list bekommt ihre Sterne, rechts daneben
 // (am Handy darunter) steht „Mein Fortschritt“ zum Ausklappen – nur für Lernspiele unterhalb dieser Seite.
 //
+// Auf einer Liste nur mit Kursen: <div class="list" data-kurse> (dann steht dort keine Sternzahl).
+//
 // Kurs (z. B. Crashkurs für die Schularbeit): keine Sterne, sondern ein eigener Abschluss-Stempel.
 // Ein Teil ist geschafft ab KURS_PCT %; sind alle Teile geschafft, gibt es den Stempel (zählt nicht für die Ränge).
 //   FS.kursHome(app, kurs)          → kurs = { units: [{ id, label, pct? }], stempel: { oben, unten, farbe } }; Info-Kasten mit Stempel
@@ -23,7 +25,17 @@ const FS = (() => {
   const KEY = "lernspiele-fortschritt", MAX_LOG = 60;
   const path = p => decodeURI(p).replace(/index\.html$/, "");
   const here = () => path(location.pathname);
-  const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || "{}"); return { games: d.games || {}, log: d.log || [] }; } catch { return { games: {}, log: [] }; } };
+  // Umgezogene Lernspiele: [alter Ordner, neuer Ordner] (ohne Klassen-Ordner) – der gespeicherte Fortschritt zieht mit
+  const MOVED = [["/schularbeit-rezept-anleitung/", "/schularbeiten/rezept-anleitung/"]];
+  const moved = p => { const m = MOVED.find(([a]) => String(p).endsWith(a)); return m ? p.slice(0, -m[0].length) + m[1] : p; };
+  const load = () => {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || "{}"), games = d.games || {}, log = d.log || [];
+      Object.keys(games).forEach(p => { const q = moved(p); if (q !== p) { games[q] = games[q] || games[p]; delete games[p]; } });
+      log.forEach(e => { e.p = moved(e.p); });
+      return { games, log };
+    } catch { return { games: {}, log: [] }; }
+  };
   const save = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch {} };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const gameName = () => document.title.replace(/\s*Lernspiel$/, "");
@@ -326,6 +338,9 @@ const FS = (() => {
   }
   const kursDone = id => { const k = kursOf(); return !!(k && k.d[id]); };
 
+  const kursRows = k => `<ul class="fs-rows">${k.t.map(([id, label]) => `<li><span>${esc(label)}</span><span>${k.d[id] ? "✓" : "–"}</span></li>`).join("")}</ul>`;
+  const kursCnt = k => `<span class="fs-cnt">${k.fertig ? "Stempel ✓" : `${kursCount(k)}/${k.t.length} ✓`}</span>`;
+
   // Übungen eines Lernspiels als Liste (mit Zwischenüberschriften, z. B. Thema → Stufen)
   function topicRows(g) {
     let grp = null;
@@ -349,12 +364,18 @@ const FS = (() => {
       const mine = Object.keys(games).filter(p => p.startsWith(prefix) && games[p].m && Array.isArray(games[p].t)).sort((x, y) => games[x].n.localeCompare(games[y].n, "de"));
       const g = mine.reduce((s, p) => s + sum(games[p]), 0), m = mine.reduce((s, p) => s + games[p].m, 0);
       // Kurs ohne Sterne: Teile mit ✓ und der Abschluss-Stempel
-      const kurse = Object.keys(games).filter(p => p.startsWith(prefix) && games[p].k && Array.isArray(games[p].k.t));
+      const kurse = Object.keys(games).filter(p => p.startsWith(prefix) && games[p].k && Array.isArray(games[p].k.t)).sort((x, y) => games[x].n.localeCompare(games[y].n, "de"));
+      // Thema mit mehreren Kursen (z. B. „Für Schularbeiten“): Teile aller geöffneten Kurse zusammen, darunter jeder Kurs einzeln
+      if (!m && kurse.length && kurse[0] !== prefix) {
+        const ks = kurse.map(p => games[p].k), da = ks.reduce((s, k) => s + kursCount(k), 0), n = ks.reduce((s, k) => s + k.t.length, 0), fertig = ks.filter(k => k.fertig).length;
+        a.insertAdjacentHTML("beforeend", `<small class="fs-tile"><b>${da} von ${n} Teilen geschafft</b>${fertig ? ` · ${fertig} Abschluss-Stempel` : ""}<span class="fs-bar"><i style="width:${Math.round(da / n * 100)}%"></i></span></small>`);
+        return `<details class="fs-ch"><summary><span>${esc(name)}</span><span class="fs-cnt">${da}/${n} ✓</span></summary>
+          ${kurse.map(p => `<details class="fs-game"><summary><span>${esc(games[p].n)}</span>${kursCnt(games[p].k)}</summary>${kursRows(games[p].k)}</details>`).join("")}</details>`;
+      }
       if (!m && kurse.length) {
         const k = games[kurse[0]].k, got = kursCount(k), n = k.t.length;
         a.insertAdjacentHTML("beforeend", `<small class="fs-tile">${k.fertig ? "<b>✓ Abschluss-Stempel erhalten</b>" : `<b>${got} von ${n} Teilen geschafft</b> – dann gibt es den Abschluss-Stempel`}<span class="fs-bar"><i style="width:${Math.round(got / n * 100)}%"></i></span></small>`);
-        return `<details class="fs-ch"><summary><span>${esc(name)}</span><span class="fs-cnt">${k.fertig ? "Stempel ✓" : `${got}/${n} ✓`}</span></summary>
-          <ul class="fs-rows">${k.t.map(([id, label]) => `<li><span>${esc(label)}</span><span>${k.d[id] ? "✓" : "–"}</span></li>`).join("")}</ul></details>`;
+        return `<details class="fs-ch"><summary><span>${esc(name)}</span>${kursCnt(k)}</summary>${kursRows(k)}</details>`;
       }
       if (!m) return `<div class="fs-ch none"><span>${esc(name)}</span><small>noch nicht geöffnet</small></div>`;
       got += g; max += m;
@@ -374,7 +395,8 @@ const FS = (() => {
     wrap.insertAdjacentHTML("beforeend", `<aside class="fs-panel">
       <h2><span>Mein Fortschritt</span></h2>
       ${rang}
-      <p class="fs-total">${star(true)} ${max ? `<b>${got} von ${max} Sternen</b> gesammelt` : "Noch keine Sterne – starte ein Lernspiel!"}</p>
+      ${"kurse" in listEl.dataset ? `<p class="fs-hint">In den Crashkursen gibt es keine Sterne, sondern Abschluss-Stempel.</p>`
+        : `<p class="fs-total">${star(true)} ${max ? `<b>${got} von ${max} Sternen</b> gesammelt` : "Noch keine Sterne – starte ein Lernspiel!"}</p>`}
       ${max ? `<p class="fs-hint">Tippe auf ein Kapitel, dann siehst du jedes Thema.</p>` : ""}
       ${parts.join("")}
       ${rec ? `<details class="fs-ch fs-last" open><summary><span>Zuletzt geübt</span></summary>${rec}</details>` : ""}

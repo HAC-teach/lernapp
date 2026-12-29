@@ -32,7 +32,7 @@ const FAECHER = [
         { name: "3. Rechtschreibung", path: "rechtschreibung/", spiele: ["nomen-grossschreibung/", "doppelkonsonanten-dehnungs-h/", "langes-i-lange-vokale/", "s-schreibung/", "umlaute/", "das-dass/"] },
         { name: "4. Satzzeichen", path: "satzzeichen/", spiele: ["satzschlusszeichen/", "direkte-rede/"] },
         { name: "5. Gliederung", path: "gliederung/", spiele: ["anleitungen/", "rezepte/"] },
-        { name: "Schularbeit: Crashkurs Rezept und Spielanleitung", path: "schularbeit-rezept-anleitung/" }
+        { name: "Für Schularbeiten (Crashkurse)", path: "schularbeiten/", spiele: ["rezept-anleitung/"] }
       ] }
     ]
   }

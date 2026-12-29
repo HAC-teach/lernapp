@@ -10,6 +10,8 @@ Jeder Jahrgang (pro Fach) hat einen eigenen Ordner mit schwer erratbarem Namen. 
 index.html                  neutrale Startseite („Link von der Lehrkraft verwenden“)
 robots.txt                  Suchmaschinen aussperren
 marke.js                    Logo „Lernspiele“ mit Fach-Etikett (für alle Seiten; neue Fächer hier eintragen)
+fortschritt.js              Sterne, Ränge und „Mein Fortschritt“ (für alle Schüler-Seiten)
+begleiter.js                Tier-Begleiter: Fuchs (Biologie) und Schneeeule (Deutsch) mit Rundgang und Tipps
 lehrer-oagzajb8/            Lehrer-Ansicht (alle Fächer + Jahrgänge, nicht an Schüler weitergeben)
   apps.js                   Verzeichnis aller Lernspiele – bei neuem Kapitel/Jahrgang/Fach ergänzen
   neu.js                    Neuigkeiten in der Lehrer-Ansicht (Knopf „Neuigkeiten“, pro Fach) – bei jeder Änderung oben einen Eintrag ergänzen
